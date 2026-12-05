@@ -1,35 +1,70 @@
 = open-shell
-:description: Open Shell ? Dlang structured shell runtime. Default `oso` syntax mode; `nu` and `bash` compatibility modes.
+:description: Open Shell, a D language shell. Default syntax mode oso. nu and bash are compatibility modes.
 
-link:https://openshellorg.github.io/docs/shell-architecture/open-shell.html[Architecture spec] ?
+link:https://openshellorg.github.io/docs/shell-architecture/open-shell.html[Architecture spec]
 link:https://github.com/openshellorg/shell-architecture[shell-architecture]
 
 == Status
 
-Wave 1 scaffold ? placeholder `main`, mode matrix docs, and Nushell parity fixture layout.
-No parser or REPL yet.
+Interactive line editor with the `lang` command (alias `L`).
+The parser is a provisional NS-15 word split: bare words, literal double quotes, and `-name value` passed through.
+`nu` and `bash` syntax modes are not implemented yet.
+External programs are started with the parsed words. This shell does not emulate another shell's builtins.
 
 == Build
 
 [source,bash]
 ----
-dub build
-dub run -- --help
+dub test --compiler=ldc2
+dub build --compiler=ldc2
+dub run -- -help
 ----
 
-== Typography
+The locale table is the registry package `langcodes` (`~>0.1.0`).
+Do not commit a path dependency. A local `dub add-override` is only for development, and CI rejects it.
 
-Default cell font: **Consolas** (system face; override allowed). See link:docs/TYPOGRAPHY.adoc[docs/TYPOGRAPHY.adoc] and link:config/theme.example.sdl[config/theme.example.sdl].
+== Run
+
+A bare `open-shell` starts the line editor.
+`-help` prints help and does not start the shell.
+Ctrl+C clears the line. Ctrl+D on an empty line, or `exit`, leaves.
+
+The line above the prompt is a globe and the active input language code.
+When the console cannot draw the globe (conhost, or a terminal that is not UTF-8), the code is shown in brackets.
+Click that line where the terminal sends mouse reports. The text you were typing is restored afterward.
+Where the mouse is not available, type `lang`.
+
+== Input language
+
+See link:docs/LANG.adoc[docs/LANG.adoc].
+
+* `lang` lists regions.
+* `lang africa` lists that region.
+* `lang es-MX`, `lang es_mx`, and `lang esmx` switch.
+* `lang en` lists regional variants instead of guessing.
+* Help: `lang -help` and `lang -help/interact`.
+* The choice is stored in the user config directory, not in this repo.
+
+== Icon
+
+* link:assets/open-shell.svg[assets/open-shell.svg] is the tiled mark.
+* link:assets/open-shell.ico[assets/open-shell.ico] is embedded in the Windows executable.
+* PNG sizes are under link:assets/png/[assets/png/].
+* Isolated drawings are under link:assets/icons/[assets/icons/].
+* A Windows Terminal fragment is link:packaging/windows-terminal/open-shell.json[packaging/windows-terminal/open-shell.json].
 
 == Syntax modes
 
-See link:docs/MODES.adoc[docs/MODES.adoc] for mode ids (`oso`, `nu`, `bash`).
+See link:docs/MODES.adoc[docs/MODES.adoc].
 
-== Parity baseline
+== Typography
 
-`nu` mode targets upstream Nushell behavior. Fixture layout:
-link:tests/parity/nu/README.adoc[tests/parity/nu/README.adoc].
+Default cell font: **Consolas** (system face; override allowed). See link:docs/TYPOGRAPHY.adoc[docs/TYPOGRAPHY.adoc].
+
+== Changelog
+
+link:CHANGELOG.adoc[CHANGELOG.adoc]
 
 == License
 
-MIT ? see link:LICENSE[LICENSE].
+MIT. See link:LICENSE[LICENSE].

@@ -1,0 +1,9 @@
+// Template. Installed only when no other osh command is on PATH.
+shim version=1 {
+    command "osh"
+    target "open-shell.exe"
+    owner "open-shell"
+    package "openshellorg.open-shell"
+    package-version "0.1.0"
+    working-dir "inherit"
+}

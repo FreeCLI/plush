@@ -1,0 +1,28 @@
+command "open-shell" {
+    summary "Start the shell."
+    description "A bare invocation starts the line editor. That is the default action. -help prints this text and does not start the shell."
+    section "start" {
+        title "Start"
+        line "open-shell"
+        line "Type a program name and its arguments. Builtins: lang, exit, help."
+        line "exit leaves the shell. Ctrl+D on an empty line does the same. Ctrl+C clears the line."
+    }
+    section "language" {
+        title "Input language"
+        line "The line above the prompt shows a globe and the active code."
+        line "When the console cannot draw the globe, the code is shown in brackets."
+        line "Click that line, or run lang. The text you were typing is restored afterward."
+        line "lang -help prints the language help, including codes and the compatibility section."
+    }
+    section "compatibility" {
+        title "Compatibility and incompatibilities"
+        line "These spellings are the ones a shell may refuse to pass through. There is no tilde fallback."
+        line "bash and zsh: unquoted ? and ?? are globs. Use -help or help."
+        line "bash and zsh: ! history expansion has no replacement spelling."
+        line "Git Bash rewrites -h/i before the program sees it. Use -help/interact or help/interact."
+        line "Short forms that still work here, and are not the spelling to teach: -h, -help/i, help/i."
+        line "Repeated dashes such as --help are reserved and are not help."
+        line "The colon form ?:i warns and maps to -help/i for this release only."
+        line "-lang takes the next word. It sets help output language. It does not use an equals sign."
+    }
+}

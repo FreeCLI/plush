@@ -9,3 +9,7 @@
 |===
 
 Spec: link:https://openshellorg.github.io/docs/shell-architecture/open-shell.html[open-shell @ shell-architecture].
+
+The line editor in this build is the `oso` path, and the word split is provisional.
+`-syntax-mode nu` and `-syntax-mode bash` print a notice and start that same editor.
+The input language command is documented in link:LANG.adoc[LANG.adoc].

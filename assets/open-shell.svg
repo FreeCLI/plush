@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="os-tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12233A"/>
+      <stop offset="1" stop-color="#0B1526"/>
+    </linearGradient>
+    <linearGradient id="os-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4F7FB" stop-opacity=".14"/>
+      <stop offset=".55" stop-color="#F4F7FB" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="os-arc" x1="0" y1="46" x2="0" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00D2FF"/>
+      <stop offset="1" stop-color="#009DD8"/>
+    </linearGradient>
+    <linearGradient id="os-prompt" x1="0" y1="73" x2="0" y2="183" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F7FB"/>
+      <stop offset="1" stop-color="#DCE5F0"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="46" fill="url(#os-tile)"/>
+  <rect x="1" y="1" width="254" height="254" rx="45" fill="none" stroke="url(#os-rim)" stroke-width="2"/>
+  <path d="M72 46A127.1 127.1 0 0 0 72 210A424.25 424.25 0 0 1 72 46Z" fill="url(#os-arc)"/>
+  <path d="M96 76A77.6 77.6 0 0 0 96 180A196.6 196.6 0 0 1 96 76Z" fill="#0486A8"/>
+  <path d="M123.19 76.81L165.19 118.81A13 13 0 0 1 165.19 137.19L123.19 179.19A13 13 0 0 1 104.81 160.81L137.62 128L104.81 95.19A13 13 0 0 1 123.19 76.81Z" fill="url(#os-prompt)"/>
+  <rect x="174" y="151" width="40" height="32" rx="5" fill="#FF3131"/>
+</svg>

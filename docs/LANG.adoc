@@ -1,0 +1,74 @@
+= Input language
+:description: The lang command, the prompt preamble, and language packs.
+
+The command is `lang`. The alias is `L`.
+`locale` is not used, because that name is already a program on Linux and macOS.
+
+== What the prompt shows
+
+Each prompt has a line above it.
+
+* A globe and the active code, when the terminal can draw the globe (Windows Terminal, the VS Code terminal, or a UTF-8 POSIX terminal).
+* The code in brackets otherwise. conhost uses the brackets.
+
+The globe is U+1F310. Flag emoji are not used.
+The line is never drawn as `L=en`.
+
+Clicking the line runs `lang` and then puts your unfinished command back (the same idea as zsh push-line).
+The click path is SGR mouse reporting inside the line editor.
+The line is also an OSC 8 hyperlink labeled `open-shell:lang`. That link does not itself run the command.
+conhost without VT mouse uses the keyboard. `lang` prints a numbered list for that path.
+
+== Commands
+
+Docs teach the long forms. Short forms are listed only by `lang -help` in the compatibility section.
+
+[source]
+----
+lang
+lang africa
+lang es-MX
+lang en
+lang -help
+lang -help/interact
+----
+
+* No arguments: the active code, then regions with counts, then the notation `en-US : enus / en_us`.
+* A region name: that region's locales.
+* A code: switch. `en-US`, `en_us`, and `enus` match, in any case.
+* A language with more than one regional variant: list them. `lang en` does not guess `en-US`.
+* A number at the top level selects a region (`lang 1`).
+
+`-lang <code>` sets the output language of help for that invocation.
+It is a separate switch from `lang`, it does not use `=`, and this build's help text is English.
+If the requested output language is not English, help says so and still prints English.
+
+== Packs
+
+A pack maps localized words to canonical English tokens.
+`en` is an identity pack. `es` maps `idioma`, `salir`, and `ayuda` to `lang`, `exit`, and `help`.
+Exactly one pack is active, chosen from the language subtag (`es-MX` uses `es`).
+English tokens always work.
+History stores the canonical tokens.
+
+Pack files are SDL. The format is provisional: `word "salir" token "exit"`.
+
+== Where the choice is stored
+
+Not in this repository.
+
+* Windows: `%APPDATA%\open-shell\config.sdl`
+* POSIX: `$XDG_CONFIG_HOME/open-shell/config.sdl`, or `~/.config/open-shell/config.sdl`
+
+The key is `input-lang`. See link:../config/open-shell.example.sdl[config/open-shell.example.sdl].
+
+== Provisional
+
+* The line split is not the full NS-15 grammar. Double quotes are literal. Single quotes are ordinary characters.
+* The interact viewer is not shipped. `-help/interact` prints text help and says so.
+* JSON help is a small document, not the full CH-23 shape.
+* Glued `?i` warns and maps to `-help/i`. The standard still marks that warning as proposed.
+* `nu` and `bash` modes print a notice and start this line editor.
+* Output language does not translate the prompt. Help falls back to English.
+* Menu-row clicks stay valid until the next command. A scroll can move them.
+* Hint text is one row. A wrapped hint can disturb the cursor.

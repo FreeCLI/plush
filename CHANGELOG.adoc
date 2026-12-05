@@ -1,6 +1,21 @@
 = Changelog
+:toclevels: 3
+
+== 2026-12-05
+
+First interactive build.
+
+=== Input language and the line editor
+* Line editor, `lang` / `L`, prompt preamble, hints, and `en` / `es` packs.
+* Detail: link:changelog-details/2026-12-05%20-%20input-language.adoc[2026-12-05 - input language].
+
+=== Application icon
+* Tiled mark, Windows icon embedded in the executable, and a Windows Terminal fragment.
 
 == 2026-08-28
 
+Wave 1 scaffold.
+
+=== Consolas and the placeholder main
 * Curated default cell font **Consolas** (`font.monospace`); placeholder `config/theme.example.sdl`; docs/TYPOGRAPHY.adoc. Override allowed; no bundled font files.
 * Wave 1 scaffold: dub.sdl, placeholder main, MODES.adoc, parity README.

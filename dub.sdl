@@ -1,9 +1,20 @@
 name "open-shell"
-description "Open Shell — Dlang structured shell runtime (OSO default, nu/bash compatibility)"
+description "Open Shell - D language shell. Default syntax mode oso."
 authors "OpenShellOrg"
+homepage "https://github.com/openshellorg/open-shell"
 license "MIT"
+copyright "Copyright (c) 2026 Open Shell Organization"
 targetType "executable"
+targetName "open-shell"
 targetPath "bin"
 sourcePaths "source"
 importPaths "source"
+stringImportPaths "packs" "help"
 mainSourceFile "source/openshell/app.d"
+
+// Registry dependency. A local `dub add-override` is for development only.
+// Do not commit a path dependency. CI rejects a filesystem override.
+dependency "langcodes" version="~>0.1.0"
+
+preGenerateCommands "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tools\\compile-res.ps1" platform="windows"
+sourceFiles "source/windows/open-shell.res" platform="windows"

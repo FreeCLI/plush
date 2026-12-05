@@ -1,0 +1,38 @@
+catalog "file-ownership" version "1" {
+    owner "openshellorg/open-shell" {
+        repository "https://github.com/openshellorg/open-shell"
+        icon "assets/open-shell.ico"
+        file "help/open-shell.sdl" {
+            scope sole
+            role "Help text for the open-shell command."
+        }
+        file "help/lang.sdl" {
+            scope sole
+            role "Help text for the lang command."
+        }
+        file "packs/en.sdl" {
+            scope sole
+            role "Identity input pack for English tokens."
+        }
+        file "packs/es.sdl" {
+            scope sole
+            role "Example Spanish input pack."
+        }
+        file "config/open-shell.example.sdl" {
+            scope sole
+            role "Example of the user config the shell writes outside the repo."
+        }
+        file "packaging/windows-terminal/open-shell.json" {
+            scope sole
+            role "Windows Terminal profile fragment for Open Shell."
+        }
+        file "packaging/open-shell.shim.kdl" {
+            scope sole
+            role "Shim manifest template for the open-shell command."
+        }
+        file "packaging/osh.shim.kdl" {
+            scope sole
+            role "Shim manifest template for the osh alias."
+        }
+    }
+}

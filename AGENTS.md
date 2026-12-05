@@ -5,4 +5,7 @@
 - Placeholder theme: `config/theme.example.sdl` — `font.monospace = "Consolas"`
 - Default mode `oso`; compatibility `nu`, `bash` — see `docs/MODES.adoc`
 - Parity: `tests/parity/nu/` — Nushell Rust tree is baseline, not runtime
-- Wave 1 scaffold only
+- Interactive line editor, `lang` / `L`, packs `en` and `es`. `nu` and `bash` modes are not implemented
+- Locale table: DUB package `langcodes` (`~>0.1.0`). Do not commit a path dependency
+- User config (not in this repo): `%APPDATA%\open-shell\config.sdl` or `$XDG_CONFIG_HOME/open-shell/config.sdl`
+- Icon: `assets/open-shell.svg`, `assets/open-shell.ico` embedded on Windows

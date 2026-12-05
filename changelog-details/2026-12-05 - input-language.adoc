@@ -1,0 +1,16 @@
+= 2026-12-05
+
+== Input language and the line editor
+
+The shell starts a line editor instead of printing a placeholder and returning.
+
+* Insert, backspace, delete, arrows, home, end, and history.
+* Ctrl+C clears the line. Ctrl+D on an empty line, or `exit`, leaves.
+* Other lines are parsed into words and started as programs.
+* `lang` and `L` list regions, narrow to a region, or switch the input language.
+* The line above the prompt shows the active code. A click runs `lang` and restores the unfinished line.
+* Typing `lang` or `L` shows a hint on the next row. Hints come from a provider table.
+* Packs `en` and `es` map localized words to canonical tokens. History stores the canonical words.
+* Help follows the long forms `lang -help` and `lang -help/interact`, and includes a compatibility section.
+* The locale table and the collision check come from `langcodes`. A hyphenless form that matches a builtin name fails the tests.
+* The Windows executable embeds `assets/open-shell.ico`.

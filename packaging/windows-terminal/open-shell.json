@@ -1,0 +1,10 @@
+{
+    "profiles": [
+        {
+            "name": "Open Shell",
+            "commandline": "open-shell",
+            "icon": "open-shell.ico",
+            "startingDirectory": "%USERPROFILE%"
+        }
+    ]
+}

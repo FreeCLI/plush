@@ -1,30 +1,41 @@
 module openshell.app;
 
 import std.stdio;
-import std.getopt;
 
-void main(string[] args)
+import openshell.configstore;
+import openshell.langcodes_catalog;
+import openshell.launch;
+import openshell.locale;
+import openshell.repl;
+
+int main(string[] args)
 {
-    string syntaxMode = "oso";
-    bool showHelp;
+    version (unittest)
+        return 0;
 
-    getopt(
-        args,
-        "syntax-mode", &syntaxMode,
-        "help|h", &showHelp,
-    );
-
-    if (showHelp || args.length <= 1)
+    auto launch = parseLaunch(args[1 .. $]);
+    if (launch.error.length)
     {
-        writeln("open-shell (scaffold)");
-        writeln("  Default syntax mode: oso");
-        writeln("  Compatibility modes: nu, bash (planned)");
-        writeln("");
-        writeln("Options:");
-        writeln("  --syntax-mode=<id>   oso | nu | bash (stub)");
-        writeln("  -h, --help           Show this help");
-        return;
+        stderr.writeln(launch.error);
+        return 2;
     }
-
-    writeln("open-shell: not implemented yet (syntax-mode=", syntaxMode, ")");
+    if (launch.warning.length)
+        stderr.writeln(launch.warning);
+    if (launch.versionOnly && !launch.help)
+    {
+        writeln("open-shell ", shellVersion);
+        return 0;
+    }
+    auto cat = new LangcodesCatalog();
+    if (launch.help)
+    {
+        auto requested = launch.outputLang.length ? launch.outputLang : osLocaleName();
+        warnEnglishHelp(requested);
+        showShellHelp(launch.helpMode);
+        return 0;
+    }
+    if (launch.syntaxWarning.length)
+        stderr.writeln(launch.syntaxWarning);
+    auto outLang = launch.outputLang.length ? launch.outputLang : tidyOsLocale(osLocaleName());
+    return runRepl(outLang, cat);
 }

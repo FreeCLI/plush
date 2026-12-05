@@ -1,0 +1,32 @@
+command "lang" {
+    summary "Switch the shell input language."
+    description "One input language is active. English command names always work. History and saved text store the English names. Alias: L."
+    section "start" {
+        title "Switch or list"
+        line "lang"
+        line "lang africa"
+        line "lang es-MX"
+        line "lang en"
+        line "With no arguments, lang lists regions and a count for each."
+        line "A region name lists the locales in that region."
+        line "A code switches. When a language has several regions, the bare language lists them instead of guessing."
+    }
+    section "notation" {
+        title "Code notation"
+        line "A code is accepted three ways, in any case."
+        line "en-US : enus / en_us"
+        line "The same shape is printed for every shipped regional code."
+    }
+    section "compatibility" {
+        title "Compatibility and incompatibilities"
+        line "These spellings are the ones a shell may refuse to pass through. There is no tilde fallback."
+        line "bash and zsh: unquoted ? and ?? are globs. Use -help or help."
+        line "bash and zsh: ! history expansion has no replacement spelling."
+        line "Git Bash rewrites -h/i before the program sees it. Use -help/interact or help/interact."
+        line "Short forms that still work here, and are not the spelling to teach: -h, -help/i, help/i."
+        line "Repeated dashes such as --help are reserved and are not help."
+        line "The colon form ?:i warns and maps to -help/i for this release only."
+        line "Click the globe line, or a numbered row, when the terminal sends mouse reports. Otherwise type the command."
+        line "conhost without VT mouse: use the keyboard. The numbered list is that path."
+    }
+}

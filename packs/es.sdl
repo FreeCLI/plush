@@ -1,0 +1,6 @@
+// Example input pack. English tokens still work beside these words.
+pack "es" {
+    word "idioma" token "lang"
+    word "salir" token "exit"
+    word "ayuda" token "help"
+}
