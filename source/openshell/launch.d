@@ -157,10 +157,11 @@ unittest
     assert(shortHelp.help && shortHelp.error.length == 0);
 
     auto glued = parseLaunch(["?i"]);
-    assert(glued.help && glued.error.indexOf("-help/interact") > 0);
+    assert(glued.help && glued.error.length == 0);
+    assert(glued.deprecation.indexOf("-help/i") > 0);
 
     auto colon = parseLaunch(["?:i"]);
-    assert(colon.help && colon.deprecation.indexOf("-help/interact") > 0);
+    assert(colon.help && colon.deprecation.indexOf("-help/i") > 0);
     assert(colon.error.length == 0);
 
     auto ver = parseLaunch(["-version"]);

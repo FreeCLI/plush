@@ -12,7 +12,7 @@ Build from source:
 dub build --compiler=ldc2 --build=release
 ```
 
-The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.3.0` from the DUB registry.
+The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.3.1` from the DUB registry.
 
 A bare `open-shell` starts the line editor. `open-shell -help` prints help and does not start it. `-h` and `--help` do the same. `-help/interact` opens the viewer.
 

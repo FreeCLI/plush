@@ -69,7 +69,7 @@ The key is `input-lang`. See link:../config/open-shell.example.sdl[config/open-s
 
 * The line split is not the full NS-15 grammar. Double quotes are literal. Single quotes are ordinary characters.
 * JSON help is prohelp's own message that JSON help is not available yet.
-* A glued `?i` is an error. `?:i` warns once, for this release.
+* A glued `?i` warns once and still opens help, which is what prohelp 0.3.1 does. `?:i` warns once, for this release.
 * `nu` and `bash` modes print a notice and start this line editor.
 * Output language does not translate the prompt.
 * The input language is saved in the user config. Whether that write should be session-only is open.

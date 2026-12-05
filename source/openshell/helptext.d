@@ -1,9 +1,7 @@
 module openshell.helptext;
 
 /// Help rendering is prohelp. These strings are the schemas it reads.
-/// Exit status comes from `classifyHelpArgs`: a usage error is 2.
-/// prohelp 0.3.0's `intercept` returns whether it handled the arguments,
-/// including when it prints an error, so the status is not that bool.
+/// `interceptHelp` carries the exit status: a usage error is 2.
 
 enum shellHelpText = import("open-shell.sdl");
 enum langHelpText = import("lang.sdl");
@@ -11,13 +9,12 @@ enum langHelpText = import("lang.sdl");
 int presentHelp(string[] args, string sdl, string label)
 {
     import prohelp.config : InterceptConfig;
-    import prohelp.intercept : classifyHelpArgs, intercept;
+    import prohelp.intercept : interceptHelp;
 
-    auto cls = classifyHelpArgs(args);
-    if (!cls.matched)
+    auto result = interceptHelp(args, InterceptConfig.fromContent(sdl, label));
+    if (!result.consumed)
         return -1;
-    intercept(args, InterceptConfig.fromContent(sdl, label));
-    return cls.error.length ? 2 : 0;
+    return result.exitCode;
 }
 
 unittest
@@ -40,16 +37,17 @@ unittest
     assert(pane.matched && pane.mode == HelpMode.pane);
 
     auto glued = classifyHelpArgs(["open-shell", "?i"]);
-    assert(glued.matched && glued.error.length);
-    assert(glued.error.indexOf("-help/interact") > 0);
+    assert(glued.matched && glued.error.length == 0);
+    assert(glued.mode == HelpMode.interact);
+    assert(glued.deprecation.indexOf("-help/i") > 0);
 
     auto colon = classifyHelpArgs(["open-shell", "?:i"]);
     assert(colon.matched && colon.mode == HelpMode.interact);
-    assert(colon.deprecation.indexOf("-help/interact") > 0);
+    assert(colon.deprecation.indexOf("-help/i") > 0);
 
     auto both = classifyHelpArgs(["lang", "?:de,i"]);
     assert(both.lang == "de" && both.mode == HelpMode.interact);
-    assert(both.deprecation.indexOf("-help/interact -lang de") > 0);
+    assert(both.deprecation.indexOf("-help/i -lang de") > 0);
 
     assert(shellHelpText.indexOf("compatibility") > 0);
     assert(langHelpText.indexOf("en-US : enus / en_us") > 0);
