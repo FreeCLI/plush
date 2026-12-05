@@ -28,7 +28,7 @@ The choice is saved under the user config directory (`%APPDATA%\open-shell\confi
 
 ## Icon
 
-`assets/open-shell.svg` is the mark. The Windows executable embeds `assets/open-shell.ico`. The Windows Terminal fragment uses that same icon file.
+`assets/open-shell.svg` is the mark. The Windows executable embeds `assets/open-shell.ico`. The Windows Terminal fragment at `packaging/windows-terminal/open-shell.json` uses `open-shell.ico` beside the JSON. `assets/open-shell.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it there. `tools/install-windows-terminal-fragment.ps1` installs both files into `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\OpenShellOrg\`.
 
 ## License
 

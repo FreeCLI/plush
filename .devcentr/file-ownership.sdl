@@ -24,7 +24,15 @@ catalog "file-ownership" version "1" {
         }
         file "packaging/windows-terminal/open-shell.json" {
             scope sole
-            role "Windows Terminal profile fragment for Open Shell."
+            role "Windows Terminal profile fragment for Open Shell. Its icon file is a copy of assets/open-shell.ico, kept in sync by tools/sync-fragment-icon.ps1."
+        }
+        file "tools/install-windows-terminal-fragment.ps1" {
+            scope sole
+            role "Installs the Windows Terminal fragment and its icon."
+        }
+        file "tools/sync-fragment-icon.ps1" {
+            scope sole
+            role "Copies assets/open-shell.ico beside the Terminal fragment."
         }
         file "packaging/open-shell.shim.kdl" {
             scope sole

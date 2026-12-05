@@ -53,7 +53,7 @@ See link:docs/LANG.adoc[docs/LANG.adoc].
 * link:assets/open-shell.ico[assets/open-shell.ico] is embedded in the Windows executable.
 * PNG sizes are under link:assets/png/[assets/png/].
 * Isolated drawings are under link:assets/icons/[assets/icons/].
-* A Windows Terminal fragment is link:packaging/windows-terminal/open-shell.json[packaging/windows-terminal/open-shell.json]. Its `icon` is `open-shell.ico` beside the fragment, the same file embedded in the executable.
+* A Windows Terminal fragment is link:packaging/windows-terminal/open-shell.json[packaging/windows-terminal/open-shell.json]. Its `icon` is `open-shell.ico` beside the JSON. `assets/open-shell.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it into that folder. Install both files with `tools/install-windows-terminal-fragment.ps1` into `%LOCALAPPDATA%/Microsoft/Windows Terminal/Fragments/OpenShellOrg/`.
 
 == Syntax modes
 

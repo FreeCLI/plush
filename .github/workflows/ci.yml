@@ -27,5 +27,12 @@ jobs:
         run: dub build --compiler=ldc2 --build=release
       - name: Locale collision check
         run: dub run langcodes:check --compiler=ldc2 -- --reserved lang,L,exit,help,and,or,not,africa,americas,asia,europe,oceania,other,global
+      - name: Fragment icon matches assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f packaging/windows-terminal/open-shell.json
+          test -f packaging/windows-terminal/open-shell.ico
+          cmp -s assets/open-shell.ico packaging/windows-terminal/open-shell.ico
       - name: Reject path dependencies
         run: ldc2 -run tools/check-no-path-deps.d

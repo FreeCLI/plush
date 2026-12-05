@@ -8,4 +8,4 @@
 - Interactive line editor, `lang` / `L`, packs `en` and `es`. `nu` and `bash` modes are not implemented
 - Locale table: DUB package `langcodes` (`~>0.1.0`). Do not commit a path dependency
 - User config (not in this repo): `%APPDATA%\open-shell\config.sdl` or `$XDG_CONFIG_HOME/open-shell/config.sdl`
-- Icon: `assets/open-shell.svg`, `assets/open-shell.ico` embedded on Windows
+- Icon: `assets/open-shell.svg`, `assets/open-shell.ico` (source of truth, embedded on Windows; `tools/sync-fragment-icon.ps1` copies it beside `packaging/windows-terminal/open-shell.json`)

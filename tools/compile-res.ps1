@@ -19,3 +19,5 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $out = Join-Path $outDir "open-shell.res"
 & $rc.FullName /nologo /fo $out (Join-Path $outDir "open-shell.rc")
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& (Join-Path $PSScriptRoot "sync-fragment-icon.ps1")
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -3,7 +3,11 @@
 
 == 2026-12-05
 
-First interactive build, then a spec alignment pass tagged `0.2.0`. `0.1.1` followed `0.1.0`, which could not publish: GitHub no longer offers the `macos-14` runner, so the macOS image is built on `macos-15`.
+`0.2.1` ships the Windows Terminal fragment with its icon beside the JSON. `0.2.0` was the spec alignment pass. `0.1.1` followed `0.1.0`, which could not publish: GitHub no longer offers the `macos-14` runner, so the macOS image is built on `macos-15`.
+
+=== Windows Terminal fragment icon
+* The fragment's `icon` path is `open-shell.ico` next to the JSON. The source of truth is `assets/open-shell.ico` (sizes 16 through 256; ICO has no 512 px entry). The sync, install, and release steps copy that file into `packaging/windows-terminal/`. v0.2.0 left the icon only under `assets/`, so a relative path in the fragment did not resolve in the repo or in the release.
+* Detail: link:changelog-details/2026-12-05%20-%20fragment-icon.adoc[2026-12-05 - fragment icon].
 
 === Help through prohelp
 * Shell help and `lang` help are rendered by prohelp. `-help/interact` opens the viewer. `--help` and `-h` still open help.

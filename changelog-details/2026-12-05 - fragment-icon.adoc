@@ -1,0 +1,11 @@
+= 2026-12-05
+
+== Windows Terminal fragment icon
+
+The fragment at `packaging/windows-terminal/open-shell.json` names `open-shell.ico` as a file beside the JSON. That is how Windows Terminal resolves a relative icon path.
+
+* `assets/open-shell.ico` is the source of truth. It holds 16, 24, 32, 48, 64, 128, and 256 px images. There is no 512 px ICO entry; that size is PNG only.
+* `tools/sync-fragment-icon.ps1` copies the icon into `packaging/windows-terminal/`. A Windows build runs the same copy from `tools/compile-res.ps1`. CI fails if the two files differ.
+* `tools/install-windows-terminal-fragment.ps1` installs both files into `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\OpenShellOrg\`.
+* The `v0.2.1` release includes `open-shell-windows-terminal-fragment.zip`, with the JSON and the icon at the zip root, ready to extract into that Fragments folder.
+* The Windows executable still embeds `assets/open-shell.ico` directly.

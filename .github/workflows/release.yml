@@ -104,6 +104,9 @@ jobs:
             cp "$f" "release-assets/open-shell-${trip}${ext}"
           done
           cp open-shell.bin release-assets/open-shell.bin
+          mkdir -p packaging/windows-terminal
+          cp assets/open-shell.ico packaging/windows-terminal/open-shell.ico
+          (cd packaging/windows-terminal && zip -j ../../release-assets/open-shell-windows-terminal-fragment.zip open-shell.json open-shell.ico)
       - uses: softprops/action-gh-release@v3
         with:
           files: release-assets/*
