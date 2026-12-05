@@ -3,7 +3,11 @@
 
 == 2026-12-05
 
-First interactive build. Tagged `0.1.1` after `0.1.0` could not publish: GitHub no longer offers the `macos-14` runner, so the macOS image is built on `macos-15`.
+First interactive build, then a spec alignment pass tagged `0.2.0`. `0.1.1` followed `0.1.0`, which could not publish: GitHub no longer offers the `macos-14` runner, so the macOS image is built on `macos-15`.
+
+=== Help through prohelp
+* Shell help and `lang` help are rendered by prohelp. `-help/interact` opens the viewer. `--help` and `-h` still open help.
+* Detail: link:changelog-details/2026-12-05%20-%20prohelp-help.adoc[2026-12-05 - prohelp help].
 
 === Input language and the line editor
 * Line editor, `lang` / `L`, prompt preamble, hints, and `en` / `es` packs.

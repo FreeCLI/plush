@@ -3,6 +3,7 @@ module openshell.app;
 import std.stdio;
 
 import openshell.configstore;
+import openshell.helptext;
 import openshell.langcodes_catalog;
 import openshell.launch;
 import openshell.locale;
@@ -14,28 +15,26 @@ int main(string[] args)
         return 0;
 
     auto launch = parseLaunch(args[1 .. $]);
+    if (launch.help)
+    {
+        auto program = args.length ? args[0] : "open-shell";
+        return presentHelp([program] ~ launch.helpArgs, shellHelpText, "open-shell.sdl");
+    }
     if (launch.error.length)
     {
         stderr.writeln(launch.error);
         return 2;
     }
-    if (launch.warning.length)
-        stderr.writeln(launch.warning);
-    if (launch.versionOnly && !launch.help)
+    if (launch.versionOnly)
     {
         writeln("open-shell ", shellVersion);
         return 0;
     }
-    auto cat = new LangcodesCatalog();
-    if (launch.help)
-    {
-        auto requested = launch.outputLang.length ? launch.outputLang : osLocaleName();
-        warnEnglishHelp(requested);
-        showShellHelp(launch.helpMode);
-        return 0;
-    }
     if (launch.syntaxWarning.length)
         stderr.writeln(launch.syntaxWarning);
-    auto outLang = launch.outputLang.length ? launch.outputLang : tidyOsLocale(osLocaleName());
-    return runRepl(outLang, cat);
+    auto cat = new LangcodesCatalog();
+    auto choice = chooseOutputLang(cat, launch.outputLang, osLocaleName());
+    if (choice.notice.length)
+        stderr.writeln(choice.notice);
+    return runRepl(choice.code, cat);
 }

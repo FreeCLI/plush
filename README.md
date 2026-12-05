@@ -12,23 +12,23 @@ Build from source:
 dub build --compiler=ldc2 --build=release
 ```
 
-The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` from the DUB registry.
+The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.3.0` from the DUB registry.
 
-A bare `open-shell` starts the line editor. `open-shell -help` prints help and does not start it.
+A bare `open-shell` starts the line editor. `open-shell -help` prints help and does not start it. `-h` and `--help` do the same. `-help/interact` opens the viewer.
 
 ## Input language
 
 The line above the prompt shows a globe and the active input language code (for example `en` or `en-US`). When the console cannot draw the globe, the code is shown in brackets.
 
-`lang` (alias `L`) lists regions, narrows to one region, or switches. `en-US`, `en_us`, and `enus` are the same code. `lang en` lists regional variants instead of picking one.
+`lang` (alias `L`) lists regions, narrows to one region, or switches. `en-US`, `en_us`, and `enus` are the same code. `lang en` selects `en` when that language is installed. When only regional packs exist, it lists them and does not guess.
 
-`lang -help` prints the command help, including the code mapping and the compatibility section. `lang -help/interact` asks for the interact viewer; this build prints the same text and says the viewer is not shipped.
+`lang -help` prints the command help, including the code mapping and the compatibility section. `lang -help/interact` opens the viewer.
 
 The choice is saved under the user config directory (`%APPDATA%\open-shell\config.sdl` on Windows).
 
 ## Icon
 
-`assets/open-shell.svg` is the mark. The Windows executable embeds `assets/open-shell.ico`.
+`assets/open-shell.svg` is the mark. The Windows executable embeds `assets/open-shell.ico`. The Windows Terminal fragment uses that same icon file.
 
 ## License
 

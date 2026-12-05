@@ -12,9 +12,12 @@ importPaths "source"
 stringImportPaths "packs" "help"
 mainSourceFile "source/openshell/app.d"
 
-// Registry dependency. A local `dub add-override` is for development only.
+// Registry dependencies. A local `dub add-override` is for development only.
 // Do not commit a path dependency. CI rejects a filesystem override.
+// prohelp 0.3.1 was not on the registry at this pin. ~>0.3.0 accepts it
+// when it is published. Help exit status is taken from classifyHelpArgs.
 dependency "langcodes" version="~>0.1.0"
+dependency "prohelp" version="~>0.3.0"
 
 preGenerateCommands "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tools\\compile-res.ps1" platform="windows"
 sourceFiles "source/windows/open-shell.res" platform="windows"

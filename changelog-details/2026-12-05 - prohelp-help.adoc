@@ -1,0 +1,13 @@
+= 2026-12-05
+
+== Help through prohelp
+
+Help for `open-shell` and for `lang` is the prohelp library (`~>0.3.0`), reading `help/open-shell.sdl` and `help/lang.sdl`.
+
+* `-help`, `-h`, `--help`, and `--?` open help. Other repeated dashes on the shell's own command line are rejected.
+* `-help/interact`, `-help/interactive`, and `-help/pane` open prohelp's viewer. Text is the default.
+* A glued `?i` is an error that names `-help/interact`. A `?:` form warns once and names the long form.
+* `-lang` sets the output language for that help invocation. It does not change the input language.
+* The compatibility topic is the page prohelp adds for every schema (CH-28).
+
+The same release aligns `lang` with the input-language page: the preamble is a globe and a code, OSC 8 uses `oso-lang:`, and a terminal without the globe uses the numbered list. `lang <number>` picks from the list `lang` printed last.

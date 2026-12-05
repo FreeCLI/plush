@@ -1,25 +1,24 @@
 module openshell.launch;
 
-import openshell.helptext;
-import openshell.locale;
+import prohelp.intercept : classifyHelpArgs;
 
 struct Launch
 {
     bool repl_ = true;
     bool versionOnly;
     bool help;
-    HelpMode helpMode;
+    string[] helpArgs;
+    string deprecation;
     string syntaxMode = "oso";
     string syntaxWarning;
     string outputLang;
-    string warning;
     string error;
 }
 
 Launch parseLaunch(string[] args)
 {
     Launch launch;
-    string[] kept;
+    string[] rest;
     for (size_t i = 0; i < args.length; i++)
     {
         auto a = args[i];
@@ -56,33 +55,72 @@ Launch parseLaunch(string[] args)
                     ~ " mode is not implemented in this build; starting the line editor.";
             continue;
         }
-        kept ~= a;
+        rest ~= a;
     }
-    auto help = parseHelp(kept);
-    launch.warning = help.warning;
-    launch.outputLang = help.outputLang;
-    if (help.error.length)
+
+    auto cls = classifyHelpArgs(["open-shell"] ~ rest);
+    if (cls.matched)
     {
-        launch.error = help.error;
+        launch.help = true;
         launch.repl_ = false;
+        launch.helpArgs = rest;
+        launch.deprecation = cls.deprecation;
+        launch.outputLang = cls.lang;
+        launch.error = cls.error;
         return launch;
     }
-    if (help.isHelp)
+
+    bool sawLang;
+    for (size_t i = 0; i < rest.length; i++)
     {
-        if (help.rest.length)
+        auto a = rest[i];
+        if (a.length >= 6 && a[0 .. 6] == "-lang=")
         {
-            launch.error = "open-shell: unexpected argument '" ~ help.rest[0] ~ "'";
+            launch.error = "open-shell: -lang takes the next word as its value (no '=')";
             launch.repl_ = false;
             return launch;
         }
-        launch.help = true;
-        launch.helpMode = help.mode;
-        launch.repl_ = false;
-        return launch;
-    }
-    if (help.rest.length)
-    {
-        launch.error = "open-shell: unexpected argument '" ~ help.rest[0]
+        if (a == "-lang")
+        {
+            if (sawLang)
+            {
+                launch.error = "open-shell: -lang was given more than once";
+                launch.repl_ = false;
+                return launch;
+            }
+            if (i + 1 >= rest.length)
+            {
+                launch.error = "open-shell: -lang needs a language code";
+                launch.repl_ = false;
+                return launch;
+            }
+            i++;
+            auto code = rest[i];
+            if (hasCodeset(code))
+            {
+                launch.error = "open-shell: invalid language code '" ~ code
+                    ~ "': no codeset or modifier";
+                launch.repl_ = false;
+                return launch;
+            }
+            launch.outputLang = code;
+            sawLang = true;
+            continue;
+        }
+        if (a.length >= 2 && a[0] == '-' && a[1] == '-')
+        {
+            launch.error = "open-shell: '" ~ a
+                ~ "' uses a repeated dash, which is retired. Use a single dash. --help and --? still open help.";
+            launch.repl_ = false;
+            return launch;
+        }
+        if (a.length && a[0] == '-')
+        {
+            launch.error = "open-shell: unknown option '" ~ a ~ "'";
+            launch.repl_ = false;
+            return launch;
+        }
+        launch.error = "open-shell: unexpected argument '" ~ a
             ~ "'. A bare invocation starts the shell.";
         launch.repl_ = false;
         return launch;
@@ -92,36 +130,50 @@ Launch parseLaunch(string[] args)
     return launch;
 }
 
-void warnEnglishHelp(string requested)
+private bool hasCodeset(string code)
 {
-    import std.stdio : stderr;
-    import std.string : replace;
+    import std.string : indexOf;
 
-    auto dashed = tidyOsLocale(requested).replace("_", "-");
-    if (dashed.length == 0 || primaryLanguage(dashed) == "en")
-        return;
-    stderr.writeln("open-shell: help is not shipped for ", requested, "; showing English.");
+    return code.indexOf('.') >= 0 || code.indexOf('@') >= 0;
 }
 
 unittest
 {
+    import std.string : indexOf;
+
     auto bare = parseLaunch(null);
     assert(bare.repl_ && bare.error is null && !bare.help);
 
     auto help = parseLaunch(["-help"]);
-    assert(help.help && !help.repl_);
+    assert(help.help && !help.repl_ && help.error.length == 0);
 
     auto inter = parseLaunch(["-help/interact"]);
-    assert(inter.help && inter.helpMode == HelpMode.interact);
+    assert(inter.help && inter.error.length == 0);
+
+    auto legacy = parseLaunch(["--help"]);
+    assert(legacy.help && legacy.error.length == 0);
+
+    auto shortHelp = parseLaunch(["-h"]);
+    assert(shortHelp.help && shortHelp.error.length == 0);
+
+    auto glued = parseLaunch(["?i"]);
+    assert(glued.help && glued.error.indexOf("-help/interact") > 0);
+
+    auto colon = parseLaunch(["?:i"]);
+    assert(colon.help && colon.deprecation.indexOf("-help/interact") > 0);
+    assert(colon.error.length == 0);
 
     auto ver = parseLaunch(["-version"]);
-    assert(ver.versionOnly && !ver.repl_);
+    assert(ver.versionOnly && !ver.repl_ && !ver.help);
 
     auto lang = parseLaunch(["-lang", "de"]);
-    assert(lang.repl_ && lang.outputLang == "de");
+    assert(lang.repl_ && lang.outputLang == "de" && !lang.help);
 
     auto eq = parseLaunch(["-syntax-mode=oso"]);
     assert(eq.error.length);
+
+    auto langEq = parseLaunch(["-lang=de"]);
+    assert(langEq.error.length);
 
     auto nu = parseLaunch(["-syntax-mode", "nu"]);
     assert(nu.repl_ && nu.syntaxWarning.length);
@@ -129,6 +181,9 @@ unittest
     auto bad = parseLaunch(["echo"]);
     assert(!bad.repl_ && bad.error.length);
 
-    auto colon = parseLaunch(["?:i"]);
-    assert(colon.help && colon.warning.length);
+    auto retired = parseLaunch(["--version"]);
+    assert(!retired.help && retired.error.indexOf("retired") > 0);
+
+    auto slash = parseLaunch(["-h/i"]);
+    assert(slash.help && slash.error.length);
 }

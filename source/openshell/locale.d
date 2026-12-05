@@ -21,11 +21,62 @@ interface LocaleCatalog
     string[] regionNames();
     string mappingLine(string canonical);
     LocaleRow[] all();
+
+    /// True when `input` is a registered tag that this catalog can name
+    /// even if no pack for it is installed. The live table installs every
+    /// tag it knows, so this matches a successful `canonicalOf` there.
+    bool registeredCode(string input);
+}
+
+struct OutputChoice
+{
+    string code;
+    string notice;
+}
+
+/// `-lang`, else the OS locale, else English. A missing regional tag
+/// falls back to the language, then to English. The notice is empty when
+/// the requested tag was installed.
+OutputChoice chooseOutputLang(LocaleCatalog cat, string explicitLang, string osName)
+{
+    bool explicit = explicitLang.length > 0;
+    string requested = explicit ? explicitLang : tidyOsLocale(osName);
+    if (requested.length == 0)
+        requested = "en";
+    auto exact = cat.canonicalOf(requested);
+    if (exact.length)
+        return OutputChoice(exact, null);
+    import std.string : replace;
+
+    auto dashed = requested.replace("_", "-");
+    auto primary = primaryLanguage(dashed);
+    if (primary.length && primary != dashed && primary != requested)
+    {
+        auto via = cat.canonicalOf(primary);
+        if (via.length)
+        {
+            string notice;
+            if (explicit)
+                notice = "open-shell: output language '" ~ explicitLang ~ "' is not installed; using "
+                    ~ via ~ ".";
+            return OutputChoice(via, notice);
+        }
+    }
+    auto en = cat.canonicalOf("en");
+    if (en.length == 0)
+        en = "en";
+    string notice;
+    if (explicit)
+        notice = "open-shell: output language '" ~ explicitLang ~ "' is not installed; using " ~ en ~ ".";
+    return OutputChoice(en, notice);
 }
 
 /// Builtin command names. The langcodes collision check must reject a
 /// shipped locale whose hyphenless form equals one of these.
-enum string[] builtinNames = ["lang", "L", "exit", "help"];
+enum string[] builtinNames = [
+    "lang", "L", "exit", "help", "and", "or", "not",
+    "africa", "americas", "asia", "europe", "oceania", "other", "global"
+];
 
 string primaryLanguage(string canonical) @safe pure
 {
@@ -106,5 +157,55 @@ unittest
     assert(primaryLanguage("en") == "en");
     assert(tidyOsLocale("en_US.UTF-8") == "en_US");
     assert(tidyOsLocale("fr_FR@euro") == "fr_FR");
-    assert(builtinNames.length == 4);
+    assert(builtinNames.length >= 4);
+
+    static class Stub : LocaleCatalog
+    {
+        override string canonicalOf(string input)
+        {
+            if (input == "en" || input == "en-US" || input == "en_us" || input == "enus")
+                return "en-US";
+            if (input == "de")
+                return "de";
+            return null;
+        }
+
+        override LocaleRow[] variantsOf(string)
+        {
+            return null;
+        }
+
+        override LocaleRow[] inRegion(string)
+        {
+            return null;
+        }
+
+        override string[] regionNames()
+        {
+            return null;
+        }
+
+        override string mappingLine(string)
+        {
+            return null;
+        }
+
+        override LocaleRow[] all()
+        {
+            return null;
+        }
+
+        override bool registeredCode(string input)
+        {
+            return canonicalOf(input).length > 0;
+        }
+    }
+
+    auto stub = new Stub();
+    auto us = chooseOutputLang(stub, "enus", "");
+    assert(us.code == "en-US" && us.notice.length == 0);
+    auto missing = chooseOutputLang(stub, "fr-CA", "");
+    assert(missing.code == "en-US" && missing.notice.length);
+    auto os = chooseOutputLang(stub, null, "en_US.UTF-8");
+    assert(os.code == "en-US" && os.notice.length == 0);
 }

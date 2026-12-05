@@ -15,9 +15,10 @@ The globe is U+1F310. Flag emoji are not used.
 The line is never drawn as `L=en`.
 
 Clicking the line runs `lang` and then puts your unfinished command back (the same idea as zsh push-line).
-The click path is SGR mouse reporting inside the line editor.
-The line is also an OSC 8 hyperlink labeled `open-shell:lang`. That link does not itself run the command.
-conhost without VT mouse uses the keyboard. `lang` prints a numbered list for that path.
+Where the terminal can draw the globe, the line is an OSC 8 link whose target is `oso-lang:`.
+The editor also accepts an SGR mouse click on that line.
+conhost, and any terminal that cannot draw the globe, shows the code in brackets and no link.
+`lang` prints a numbered list. `lang 1` picks the first entry of the list `lang` printed last.
 
 == Commands
 
@@ -36,12 +37,14 @@ lang -help/interact
 * No arguments: the active code, then regions with counts, then the notation `en-US : enus / en_us`.
 * A region name: that region's locales.
 * A code: switch. `en-US`, `en_us`, and `enus` match, in any case.
-* A language with more than one regional variant: list them. `lang en` does not guess `en-US`.
-* A number at the top level selects a region (`lang 1`).
+* A bare language selects that language when it is installed (`lang en` selects `en`).
+* When only regional packs are installed, `lang` prints them and exits with status 2. It does not guess.
+* A number selects an entry of the previous list. With no list, or past the end, that is a usage error.
 
-`-lang <code>` sets the output language of help for that invocation.
-It is a separate switch from `lang`, it does not use `=`, and this build's help text is English.
-If the requested output language is not English, help says so and still prints English.
+`-lang <code>` sets the output language.
+It is a separate switch from `lang`, and it does not use `=`.
+Resolution is `-lang`, then the operating-system locale, then English.
+Help text in this build is English. prohelp says so when `-lang` names another language.
 
 == Packs
 
@@ -65,10 +68,12 @@ The key is `input-lang`. See link:../config/open-shell.example.sdl[config/open-s
 == Provisional
 
 * The line split is not the full NS-15 grammar. Double quotes are literal. Single quotes are ordinary characters.
-* The interact viewer is not shipped. `-help/interact` prints text help and says so.
-* JSON help is a small document, not the full CH-23 shape.
-* Glued `?i` warns and maps to `-help/i`. The standard still marks that warning as proposed.
+* JSON help is prohelp's own message that JSON help is not available yet.
+* A glued `?i` is an error. `?:i` warns once, for this release.
 * `nu` and `bash` modes print a notice and start this line editor.
-* Output language does not translate the prompt. Help falls back to English.
-* Menu-row clicks stay valid until the next command. A scroll can move them.
-* Hint text is one row. A wrapped hint can disturb the cursor.
+* Output language does not translate the prompt.
+* The input language is saved in the user config. Whether that write should be session-only is open.
+* Menu-row clicks use the cursor row from when the list was printed. A scroll can move them.
+* Hint text is one row.
+* The bracket form of the preamble, used when the globe cannot be drawn, is the open ASCII fallback.
+* Click-run `lang` is not added to history. The restored line is unchanged.

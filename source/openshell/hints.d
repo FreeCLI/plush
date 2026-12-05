@@ -35,7 +35,8 @@ string hintLang(const(string)[] words, string activeCode, bool globe)
     if (words[0] != "lang" && words[0] != "L")
         return null;
     string mark = globe ? "\U0001F310 " ~ activeCode : "[" ~ activeCode ~ "]";
-    return "lang: switch input language (" ~ mark ~ "). Try: lang africa, lang es_mx";
+    return "lang [<region>|<code>]  set the input language (now " ~ mark
+        ~ "). Output language is -lang.";
 }
 
 unittest
@@ -44,7 +45,7 @@ unittest
     assert(firstHint(["echo"], "en", false) is null);
     auto h = firstHint(["lang"], "en", false);
     assert(h.length);
-    assert(h == "lang: switch input language ([en]). Try: lang africa, lang es_mx");
+    assert(h == "lang [<region>|<code>]  set the input language (now [en]). Output language is -lang.");
     h = firstHint(["L"], "es-MX", true);
     assert(h.length > 10);
     import std.string : indexOf;

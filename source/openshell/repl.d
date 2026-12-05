@@ -14,7 +14,7 @@ import openshell.packs;
 import openshell.parser;
 import openshell.preamble;
 
-enum shellVersion = "0.1.1";
+enum shellVersion = "0.2.0";
 
 struct Hit
 {
@@ -33,6 +33,8 @@ struct Session
     string outputLang;
     bool globe;
     Hit[] hits;
+    /// Arguments printed by the last numbered `lang` list.
+    string[] menu;
 }
 
 int runRepl(string outputLang, LocaleCatalog cat)
@@ -183,11 +185,15 @@ private int runBatch(Session s)
 
 private bool needsCooked(string[] words)
 {
+    import prohelp.intercept : classifyHelpArgs;
+
     if (words.length == 0)
         return false;
-    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L" || words[0] == "help")
+    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L")
         return false;
-    if (words[0] == "-version" || words[0] == "-lang" || isHelpWord(words[0]))
+    if (words[0] == "-version" || words[0] == "-lang")
+        return false;
+    if (classifyHelpArgs(["open-shell"] ~ words).matched)
         return false;
     return true;
 }
@@ -216,24 +222,17 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
     }
     if (words[0] == "-lang" && words.length >= 2)
     {
-        s.outputLang = words[1];
+        auto choice = chooseOutputLang(s.cat, words[1], null);
+        if (choice.notice.length)
+            stderr.writeln(choice.notice);
+        s.outputLang = choice.code;
         return;
     }
-    if (isHelpWord(words[0]) || words[0] == "help")
+    import prohelp.intercept : classifyHelpArgs;
+
+    if (classifyHelpArgs(["open-shell"] ~ words).matched)
     {
-        auto help = parseHelp(words);
-        if (help.warning.length)
-            stderr.writeln(help.warning);
-        if (help.error.length)
-        {
-            stderr.writeln(help.error);
-            return;
-        }
-        noteEnglish(s.outputLang.length ? s.outputLang : help.outputLang);
-        if (help.rest.length && help.rest[0] == "lang")
-            runLang(s, helpToken(help), ed);
-        else
-            showShellHelp(help.mode);
+        runHelpWords(s, words, ed);
         return;
     }
     runExternal(words);
@@ -241,17 +240,20 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
 
 private void runLang(ref Session s, string[] args, LineEditor* ed)
 {
-    auto plan = planLang(args, s.cat);
-    if (plan.warning.length)
-        stderr.writeln(plan.warning);
+    import prohelp.intercept : classifyHelpArgs;
+
+    auto full = ["lang"] ~ args;
+    if (classifyHelpArgs(full).matched)
+    {
+        presentSessionHelp(full, langHelpText, "lang.sdl", ed);
+        return;
+    }
+    auto plan = planLang(args, s.cat, s.menu);
     if (plan.kind == LangKind.usageError)
     {
         stderr.writeln(plan.message);
         return;
     }
-    if (plan.kind == LangKind.helpText || plan.kind == LangKind.helpInteract
-        || plan.kind == LangKind.helpJson)
-        noteEnglish(plan.outputLang.length ? plan.outputLang : s.outputLang);
     if (plan.kind == LangKind.switched)
     {
         s.inputLang = plan.code;
@@ -261,14 +263,83 @@ private void runLang(ref Session s, string[] args, LineEditor* ed)
         catch (Exception e)
             stderr.writeln("open-shell: could not save the input language: ", e.msg);
     }
+    if (plan.picks.length)
+        s.menu = plan.picks;
     int row = -1;
     if (ed)
         row = ed.queryRow();
-    auto painted = renderLang(plan, s.cat, s.inputLang);
+    bool osc = s.globe && stdinIsTty();
+    auto painted = renderLang(plan, s.cat, s.inputLang, s.globe, osc);
     foreach (i, line; painted.lines)
         writeln(stdinIsTty() ? painted.raw[i] : line);
     stdout.flush();
     bindMenuHits(s, painted, row);
+}
+
+private void runHelpWords(ref Session s, string[] words, LineEditor* ed)
+{
+    import prohelp.intercept : HelpMode, classifyHelpArgs;
+
+    auto cls = classifyHelpArgs(["open-shell"] ~ words);
+    if (cls.error.length == 0 && cls.path.length && cls.path[0] == "lang")
+    {
+        string[] args;
+        switch (cls.mode)
+        {
+        case HelpMode.interact:
+            args ~= "-help/interact";
+            break;
+        case HelpMode.pane:
+            args ~= "-help/pane";
+            break;
+        case HelpMode.text:
+            args ~= "-help/text";
+            break;
+        case HelpMode.json:
+            args ~= "-help/json";
+            break;
+        default:
+            args ~= "-help";
+            break;
+        }
+        if (cls.lang.length)
+        {
+            args ~= "-lang";
+            args ~= cls.lang;
+        }
+        else if (s.outputLang.length && s.outputLang != "en")
+        {
+            args ~= "-lang";
+            args ~= s.outputLang;
+        }
+        if (cls.path.length > 1)
+            args ~= cls.path[1 .. $];
+        presentSessionHelp(["lang"] ~ args, langHelpText, "lang.sdl", ed);
+        return;
+    }
+    auto shellArgs = ["open-shell"] ~ words;
+    if (cls.lang.length == 0 && s.outputLang.length && s.outputLang != "en")
+    {
+        shellArgs ~= "-lang";
+        shellArgs ~= s.outputLang;
+    }
+    presentSessionHelp(shellArgs, shellHelpText, "open-shell.sdl", ed);
+}
+
+private void presentSessionHelp(string[] args, string sdl, string label, LineEditor* ed)
+{
+    bool resume;
+    if (ed && ed.active)
+    {
+        ed.leaveRaw();
+        resume = true;
+    }
+    scope (exit)
+    {
+        if (resume)
+            ed.enterRaw();
+    }
+    presentHelp(args, sdl, label);
 }
 
 /// Attach menu hits using a cursor row measured before the first printed line.
@@ -278,51 +349,6 @@ void bindMenuHits(ref Session s, Painted painted, int firstRow)
         return;
     foreach (sp; painted.spans)
         s.hits ~= Hit(firstRow + sp.line, sp.col0, sp.col1, sp.argv);
-}
-
-private string[] helpToken(HelpRequest help)
-{
-    string[] args;
-    if (help.mode == HelpMode.interact)
-        args ~= "-help/interact";
-    else if (help.mode == HelpMode.json)
-        args ~= "-help/json";
-    else
-        args ~= "-help";
-    if (help.outputLang.length)
-    {
-        args ~= "-lang";
-        args ~= help.outputLang;
-    }
-    return args;
-}
-
-void showShellHelp(HelpMode mode)
-{
-    writeln(renderHelp(shellHelpDoc(), mode));
-}
-
-private void noteEnglish(string requested)
-{
-    import std.string : replace;
-
-    if (requested.length == 0)
-        return;
-    auto dashed = tidyOsLocale(requested).replace("_", "-");
-    if (primaryLanguage(dashed) == "en")
-        return;
-    stderr.writeln("open-shell: help is not shipped for ", requested, "; showing English.");
-}
-
-private bool isHelpWord(string w)
-{
-    import std.string : startsWith;
-
-    if (w == "?" || w == "??" || w == "-help" || w == "-h")
-        return true;
-    if (w.startsWith("?:") || w.startsWith("-help/") || w.startsWith("help/") || w.startsWith("-h/"))
-        return true;
-    return w.length > 1 && w[0] == '?';
 }
 
 private void refreshHint(ref LineEditor ed, Session s)

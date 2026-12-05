@@ -64,6 +64,11 @@ class LangcodesCatalog : LocaleCatalog
             rows ~= fromTag(t);
         return rows;
     }
+
+    override bool registeredCode(string input)
+    {
+        return canonicalOf(input).length > 0;
+    }
 }
 
 private LocaleRow fromTag(Tag t)

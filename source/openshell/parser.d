@@ -3,7 +3,13 @@ module openshell.parser;
 /// Provisional line split (NS-15 shape, not the full grammar).
 /// Bare words split on space and tab. Double quotes are literal; the only
 /// escapes inside them are `\\` and `\"`. Single quotes are ordinary
-/// characters. A `-name` option and its value stay two words.
+/// characters.
+/// A level switch's value stays a separate word (`-clean 2`, `-clean high`,
+/// `-clean Makefile`). The program that declares the switch decides whether
+/// the next word is a level. `/` stays inside the word (`-video/codec`).
+/// A repeated dash is not special here: the shell's own command line rejects
+/// it, except `--help` and `--?`, which open help. A child process still
+/// receives the words the user typed.
 
 struct ParsedLine
 {
@@ -118,6 +124,21 @@ unittest
 
     p = parseLine(`tool -name value`);
     assert(p.words == ["tool", "-name", "value"]);
+
+    p = parseLine(`tool -clean 2`);
+    assert(p.words == ["tool", "-clean", "2"]);
+
+    p = parseLine(`tool -clean high`);
+    assert(p.words == ["tool", "-clean", "high"]);
+
+    p = parseLine(`tool -clean Makefile`);
+    assert(p.words == ["tool", "-clean", "Makefile"]);
+
+    p = parseLine(`tool -video/codec x264`);
+    assert(p.words == ["tool", "-video/codec", "x264"]);
+
+    p = parseLine(`tool --help`);
+    assert(p.words == ["tool", "--help"]);
 
     p = parseLine(`echo "unterminated`);
     assert(p.error == "unclosed double quote");
