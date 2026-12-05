@@ -14,7 +14,7 @@ import openshell.packs;
 import openshell.parser;
 import openshell.preamble;
 
-enum shellVersion = "0.1.0";
+enum shellVersion = "0.1.1";
 
 struct Hit
 {

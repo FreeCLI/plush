@@ -4,6 +4,6 @@ shim version=1 {
     target "open-shell.exe"
     owner "open-shell"
     package "openshellorg.open-shell"
-    package-version "0.1.0"
+    package-version "0.1.1"
     working-dir "inherit"
 }

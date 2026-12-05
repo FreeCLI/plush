@@ -3,7 +3,7 @@
 
 == 2026-12-05
 
-First interactive build.
+First interactive build. Tagged `0.1.1` after `0.1.0` could not publish: GitHub no longer offers the `macos-14` runner, so the macOS image is built on `macos-15`.
 
 === Input language and the line editor
 * Line editor, `lang` / `L`, prompt preamble, hints, and `en` / `es` packs.
