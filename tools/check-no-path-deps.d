@@ -12,7 +12,9 @@ import std.string : toLower;
 
 int main()
 {
-    auto described = execute(["dub", "describe", "--data=json", "--compiler=ldc2"]);
+    // `dub describe` already prints the JSON build description.
+    // `--data=` selects one build setting, not the document format.
+    auto described = execute(["dub", "describe", "--compiler=ldc2"]);
     if (described.status != 0)
     {
         stderr.writeln(described.output);
