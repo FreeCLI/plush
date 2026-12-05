@@ -1,0 +1,36 @@
+name: dub-publish
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+jobs:
+  register:
+    uses: dlang-supplemental/dub-publish/.github/workflows/register-package.yml@main
+    with:
+      package: open-shell
+      url: https://github.com/${{ github.repository }}
+      root: .
+      ignore_fork: false
+    secrets:
+      DUB_REGISTRY_USER: ${{ secrets.DUB_REGISTRY_USER }}
+      DUB_REGISTRY_PASSWORD: ${{ secrets.DUB_REGISTRY_PASSWORD }}
+
+  categories:
+    needs: register
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: dlang-supplemental/dub-publish
+          path: dub-publish
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Set categories
+        working-directory: dub-publish
+        env:
+          DUB_REGISTRY_USER: ${{ secrets.DUB_REGISTRY_USER }}
+          DUB_REGISTRY_PASSWORD: ${{ secrets.DUB_REGISTRY_PASSWORD }}
+        run: dub run -- categories -n open-shell --category library.development --category application.desktop.development

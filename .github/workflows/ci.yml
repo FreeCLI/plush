@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Test
+        run: dub test --compiler=ldc2
+      - name: Build
+        run: dub build --compiler=ldc2 --build=release
+      - name: Locale collision check
+        run: dub run langcodes:check --compiler=ldc2 -- --reserved lang,L,exit,help
+      - name: Reject path dependencies
+        run: ldc2 -run tools/check-no-path-deps.d

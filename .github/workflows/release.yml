@@ -1,0 +1,111 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            triplet: linux-x64
+          - os: ubuntu-24.04-arm
+            triplet: linux-arm64
+          - os: windows-latest
+            triplet: windows-x64
+          - os: windows-11-arm
+            triplet: windows-arm64
+          - os: macos-14
+            triplet: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Build
+        run: dub build --compiler=ldc2 --build=release
+      - name: Stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "dist/${{ matrix.triplet }}"
+          if [ -f bin/open-shell.exe ]; then
+            cp bin/open-shell.exe "dist/${{ matrix.triplet }}/app.exe"
+            cp bin/open-shell.exe "dist/${{ matrix.triplet }}/open-shell.exe"
+          elif [ -f bin/open-shell ]; then
+            cp bin/open-shell "dist/${{ matrix.triplet }}/app"
+            cp bin/open-shell "dist/${{ matrix.triplet }}/open-shell"
+          else
+            echo "binary not found"
+            find bin -maxdepth 2 -type f -print
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.triplet }}
+          path: dist/${{ matrix.triplet }}/**
+          retention-days: 1
+
+  pack:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: dev-centr/binary-tailor
+          path: binary-tailor
+      - uses: actions/checkout@v7
+        with:
+          repository: dev-centr/macho-memload
+          path: macho-memload
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - run: dub build --compiler=ldc2
+        working-directory: binary-tailor
+      - uses: actions/download-artifact@v8
+        with:
+          path: slices
+      - name: Pack and collect native binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          shopt -s globstar nullglob
+          mkdir -p release-assets
+          for f in slices/**/app slices/**/app.exe; do
+            trip=$(basename "$(dirname "$f")")
+            trip=${trip#app-}
+            args+=("${trip}=${f}")
+          done
+          binary-tailor/binary-tailor pack -o open-shell.bin --name open-shell --version "${GITHUB_REF_NAME#v}" "${args[@]}"
+          for f in slices/**/open-shell slices/**/open-shell.exe; do
+            trip=$(basename "$(dirname "$f")")
+            trip=${trip#app-}
+            ext=""
+            case "$f" in
+              *.exe) ext=".exe" ;;
+            esac
+            cp "$f" "release-assets/open-shell-${trip}${ext}"
+          done
+          cp open-shell.bin release-assets/open-shell.bin
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
