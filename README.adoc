@@ -27,7 +27,10 @@ Do not commit a path dependency. A local `dub add-override` is only for developm
 == Run
 
 The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder).
-Version 0.3.0 renames the package, the command, the release files, the config folder and the Terminal fragment.
+Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment.
+The current release is link:https://github.com/FreeCLI/plush/releases/tag/v0.3.1[v0.3.1]; it fixes the Windows Terminal fragment install script.
+The DUB package is link:https://code.dlang.org/packages/plush[`plush`] (0.3.0 and 0.3.1).
+The shim package is `freecli.plush`, with commands `plush` and `osh`.
 
 A bare `plush` starts the line editor.
 `-help` prints help and does not start the shell.
@@ -57,7 +60,7 @@ See link:docs/LANG.adoc[docs/LANG.adoc].
 * link:assets/plush.ico[assets/plush.ico] is embedded in the Windows executable.
 * PNG sizes are under link:assets/png/[assets/png/].
 * Isolated drawings are under link:assets/icons/[assets/icons/].
-* A Windows Terminal fragment is link:packaging/windows-terminal/plush.json[packaging/windows-terminal/plush.json]. Its `icon` is `plush.ico` beside the JSON. `assets/plush.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it into that folder. Install both files with `tools/install-windows-terminal-fragment.ps1` into `%LOCALAPPDATA%/Microsoft/Windows Terminal/Fragments/FreeCLI/`. The script also removes the old `Fragments/OpenShellOrg/` folder.
+* A Windows Terminal fragment is link:packaging/windows-terminal/plush.json[packaging/windows-terminal/plush.json]. Its `icon` is `plush.ico` beside the JSON. `assets/plush.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it into that folder. Install both files with `tools/install-windows-terminal-fragment.ps1` into `%LOCALAPPDATA%/Microsoft/Windows Terminal/Fragments/FreeCLI/` (v0.3.1 fixes a bug that could exit before that copy). The script also removes an old `Fragments/OpenShellOrg/` copy left by releases through v0.2.1.
 
 == Syntax modes
 

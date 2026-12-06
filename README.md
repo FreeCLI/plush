@@ -14,9 +14,9 @@ Build from source:
 dub build --compiler=ldc2 --build=release
 ```
 
-The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.3.1` from the DUB registry.
+The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.3.1` from the DUB registry. The shell itself is the [`plush`](https://code.dlang.org/packages/plush) package (0.3.0 and 0.3.1). prohelp 0.3.2 is also on DUB.
 
-The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder). Version 0.3.0 renames the package, the command, the release files, the config folder and the Terminal fragment.
+The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder). Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment. The current release is [v0.3.1](https://github.com/FreeCLI/plush/releases/tag/v0.3.1); it fixes the Windows Terminal fragment install script. The shim package is `freecli.plush`, with commands `plush` and `osh`.
 
 A bare `plush` starts the line editor. `plush -help` prints help and does not start it. `-h` and `--help` do the same. `-help/interact` opens the viewer.
 
@@ -32,7 +32,7 @@ The choice is saved under the user config directory (`%APPDATA%\plush\config.sdl
 
 ## Icon
 
-`assets/plush.svg` is the mark (Plus Shell). The Windows executable embeds `assets/plush.ico`. The Windows Terminal fragment at `packaging/windows-terminal/plush.json` uses `plush.ico` beside the JSON. `assets/plush.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it there. `tools/install-windows-terminal-fragment.ps1` installs both files into `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\FreeCLI\`. The old `Fragments\OpenShellOrg\` folder is cleaned up by the script.
+`assets/plush.svg` is the mark (Plus Shell). The Windows executable embeds `assets/plush.ico`. The Windows Terminal fragment at `packaging/windows-terminal/plush.json` uses `plush.ico` beside the JSON. `assets/plush.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it there. `tools/install-windows-terminal-fragment.ps1` installs both files into `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\FreeCLI\` (v0.3.1 fixes a bug that could exit before that copy). The script also removes an old `Fragments\OpenShellOrg\` copy left by releases through v0.2.1.
 
 ## License
 
