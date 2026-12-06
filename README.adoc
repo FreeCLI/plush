@@ -1,8 +1,9 @@
-= open-shell
-:description: Open Shell, a D language shell. Default syntax mode oso. nu and bash are compatibility modes.
+= Plus Shell (`plush`)
+:description: Plus Shell, the FreeCLI reference shell (D). Default syntax mode oso. nu and bash are compatibility modes.
 
-link:https://openshellorg.github.io/docs/shell-architecture/open-shell.html[Architecture spec]
-link:https://github.com/openshellorg/shell-architecture[shell-architecture]
+link:https://docs.freecli.org/shell-architecture/plush/[Architecture spec]
+link:https://github.com/FreeCLI/shell-architecture[shell-architecture]
+link:https://github.com/FreeCLI/plush[plush]
 
 == Status
 
@@ -24,6 +25,9 @@ The locale table is the registry package `langcodes` (`~>0.1.0`).
 Do not commit a path dependency. A local `dub add-override` is only for development, and CI rejects it.
 
 == Run
+
+Released builds still use the `open-shell` command until the rename release (v0.2.1 and earlier).
+The planned command name is `plush`.
 
 A bare `open-shell` starts the line editor.
 `-help` prints help and does not start the shell.
@@ -49,11 +53,11 @@ See link:docs/LANG.adoc[docs/LANG.adoc].
 
 == Icon
 
-* link:assets/open-shell.svg[assets/open-shell.svg] is the tiled mark.
+* link:assets/open-shell.svg[assets/open-shell.svg] is the tiled mark (Plus Shell; release asset names stay `open-shell` until the rename release).
 * link:assets/open-shell.ico[assets/open-shell.ico] is embedded in the Windows executable.
 * PNG sizes are under link:assets/png/[assets/png/].
 * Isolated drawings are under link:assets/icons/[assets/icons/].
-* A Windows Terminal fragment is link:packaging/windows-terminal/open-shell.json[packaging/windows-terminal/open-shell.json]. Its `icon` is `open-shell.ico` beside the JSON. `assets/open-shell.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it into that folder. Install both files with `tools/install-windows-terminal-fragment.ps1` into `%LOCALAPPDATA%/Microsoft/Windows Terminal/Fragments/OpenShellOrg/`.
+* A Windows Terminal fragment is link:packaging/windows-terminal/open-shell.json[packaging/windows-terminal/open-shell.json]. Its `icon` is `open-shell.ico` beside the JSON. `assets/open-shell.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it into that folder. Install both files with `tools/install-windows-terminal-fragment.ps1` into `%LOCALAPPDATA%/Microsoft/Windows Terminal/Fragments/OpenShellOrg/` (fragment folder name unchanged until the rename release).
 
 == Syntax modes
 

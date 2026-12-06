@@ -3,12 +3,12 @@
 |===
 | Mode id | Role
 
-| *`oso`* (default) | Open Shell native syntax + OSO display/context layers
+| *`oso`* (default) | Plus Shell native syntax + FreeCLI display/context layers
 | *`nu`* | Nushell compatibility — parity tests in `tests/parity/nu/`
 | *`bash`* | POSIX/bash-ish classical syntax
 |===
 
-Spec: link:https://openshellorg.github.io/docs/shell-architecture/open-shell.html[open-shell @ shell-architecture].
+Spec: link:https://docs.freecli.org/shell-architecture/plush/[Plus Shell @ shell-architecture].
 
 The line editor in this build is the `oso` path, and the word split is provisional.
 A switch and its value stay separate words, including a level (`-clean 2`, `-clean high`, `-verbose 0`).

@@ -59,6 +59,7 @@ Pack files are SDL. The format is provisional: `word "salir" token "exit"`.
 == Where the choice is stored
 
 Not in this repository.
+Config directory names still use `open-shell` until the rename release; Plus Shell will use `plush` paths later.
 
 * Windows: `%APPDATA%\open-shell\config.sdl`
 * POSIX: `$XDG_CONFIG_HOME/open-shell/config.sdl`, or `~/.config/open-shell/config.sdl`
