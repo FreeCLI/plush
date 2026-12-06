@@ -1,4 +1,4 @@
-module openshell.parser;
+module plush.parser;
 
 /// Provisional line split (NS-15 shape, not the full grammar).
 /// Bare words split on space and tab. Double quotes are literal; the only

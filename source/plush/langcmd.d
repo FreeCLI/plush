@@ -1,7 +1,7 @@
-module openshell.langcmd;
+module plush.langcmd;
 
-import openshell.locale;
-import openshell.preamble : osc8;
+import plush.locale;
+import plush.preamble : osc8;
 
 /// What `lang` should do. Rendering is separate so tests stay off the console.
 

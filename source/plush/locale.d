@@ -1,4 +1,4 @@
-module openshell.locale;
+module plush.locale;
 
 /// One shipped locale. The live table comes from the `langcodes` package.
 struct LocaleRow
@@ -57,7 +57,7 @@ OutputChoice chooseOutputLang(LocaleCatalog cat, string explicitLang, string osN
         {
             string notice;
             if (explicit)
-                notice = "open-shell: output language '" ~ explicitLang ~ "' is not installed; using "
+                notice = "plush: output language '" ~ explicitLang ~ "' is not installed; using "
                     ~ via ~ ".";
             return OutputChoice(via, notice);
         }
@@ -67,7 +67,7 @@ OutputChoice chooseOutputLang(LocaleCatalog cat, string explicitLang, string osN
         en = "en";
     string notice;
     if (explicit)
-        notice = "open-shell: output language '" ~ explicitLang ~ "' is not installed; using " ~ en ~ ".";
+        notice = "plush: output language '" ~ explicitLang ~ "' is not installed; using " ~ en ~ ".";
     return OutputChoice(en, notice);
 }
 

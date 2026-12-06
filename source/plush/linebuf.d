@@ -1,4 +1,4 @@
-module openshell.linebuf;
+module plush.linebuf;
 
 /// Editable command line and the push-line stash (zsh push-line).
 /// The cursor is a dchar index, so a multibyte character is one cell to edit.

@@ -1,0 +1,4 @@
+// Provisional user config. The shell writes the real file outside this repo.
+// Windows: %APPDATA%\plush\config.sdl
+// POSIX: $XDG_CONFIG_HOME/plush/config.sdl or ~/.config/plush/config.sdl
+input-lang "en"

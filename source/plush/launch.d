@@ -1,4 +1,4 @@
-module openshell.launch;
+module plush.launch;
 
 import prohelp.intercept : classifyHelpArgs;
 
@@ -29,7 +29,7 @@ Launch parseLaunch(string[] args)
         }
         if (a.length >= 13 && a[0 .. 13] == "-syntax-mode=")
         {
-            launch.error = "open-shell: -syntax-mode takes the next word as its value (no '=')";
+            launch.error = "plush: -syntax-mode takes the next word as its value (no '=')";
             launch.repl_ = false;
             return launch;
         }
@@ -37,7 +37,7 @@ Launch parseLaunch(string[] args)
         {
             if (i + 1 >= args.length)
             {
-                launch.error = "open-shell: -syntax-mode needs oso, nu, or bash";
+                launch.error = "plush: -syntax-mode needs oso, nu, or bash";
                 launch.repl_ = false;
                 return launch;
             }
@@ -45,20 +45,20 @@ Launch parseLaunch(string[] args)
             auto mode = args[i];
             if (mode != "oso" && mode != "nu" && mode != "bash")
             {
-                launch.error = "open-shell: unknown syntax mode '" ~ mode ~ "'";
+                launch.error = "plush: unknown syntax mode '" ~ mode ~ "'";
                 launch.repl_ = false;
                 return launch;
             }
             launch.syntaxMode = mode;
             if (mode != "oso")
-                launch.syntaxWarning = "open-shell: " ~ mode
+                launch.syntaxWarning = "plush: " ~ mode
                     ~ " mode is not implemented in this build; starting the line editor.";
             continue;
         }
         rest ~= a;
     }
 
-    auto cls = classifyHelpArgs(["open-shell"] ~ rest);
+    auto cls = classifyHelpArgs(["plush"] ~ rest);
     if (cls.matched)
     {
         launch.help = true;
@@ -76,7 +76,7 @@ Launch parseLaunch(string[] args)
         auto a = rest[i];
         if (a.length >= 6 && a[0 .. 6] == "-lang=")
         {
-            launch.error = "open-shell: -lang takes the next word as its value (no '=')";
+            launch.error = "plush: -lang takes the next word as its value (no '=')";
             launch.repl_ = false;
             return launch;
         }
@@ -84,13 +84,13 @@ Launch parseLaunch(string[] args)
         {
             if (sawLang)
             {
-                launch.error = "open-shell: -lang was given more than once";
+                launch.error = "plush: -lang was given more than once";
                 launch.repl_ = false;
                 return launch;
             }
             if (i + 1 >= rest.length)
             {
-                launch.error = "open-shell: -lang needs a language code";
+                launch.error = "plush: -lang needs a language code";
                 launch.repl_ = false;
                 return launch;
             }
@@ -98,7 +98,7 @@ Launch parseLaunch(string[] args)
             auto code = rest[i];
             if (hasCodeset(code))
             {
-                launch.error = "open-shell: invalid language code '" ~ code
+                launch.error = "plush: invalid language code '" ~ code
                     ~ "': no codeset or modifier";
                 launch.repl_ = false;
                 return launch;
@@ -109,18 +109,18 @@ Launch parseLaunch(string[] args)
         }
         if (a.length >= 2 && a[0] == '-' && a[1] == '-')
         {
-            launch.error = "open-shell: '" ~ a
+            launch.error = "plush: '" ~ a
                 ~ "' uses a repeated dash, which is retired. Use a single dash. --help and --? still open help.";
             launch.repl_ = false;
             return launch;
         }
         if (a.length && a[0] == '-')
         {
-            launch.error = "open-shell: unknown option '" ~ a ~ "'";
+            launch.error = "plush: unknown option '" ~ a ~ "'";
             launch.repl_ = false;
             return launch;
         }
-        launch.error = "open-shell: unexpected argument '" ~ a
+        launch.error = "plush: unexpected argument '" ~ a
             ~ "'. A bare invocation starts the shell.";
         launch.repl_ = false;
         return launch;

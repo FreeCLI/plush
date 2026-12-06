@@ -1,9 +1,9 @@
 # Compile the Windows icon resource. Dub runs this before the build on Windows.
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
-$ico = Join-Path $repo "assets\open-shell.ico"
+$ico = Join-Path $repo "assets\plush.ico"
 if (-not (Test-Path -LiteralPath $ico)) {
-    Write-Error "Missing assets\open-shell.ico"
+    Write-Error "Missing assets\plush.ico"
     exit 1
 }
 $rc = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter rc.exe -ErrorAction SilentlyContinue |
@@ -16,8 +16,8 @@ if (-not $rc) {
 }
 $outDir = Join-Path $repo "source\windows"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$out = Join-Path $outDir "open-shell.res"
-& $rc.FullName /nologo /fo $out (Join-Path $outDir "open-shell.rc")
+$out = Join-Path $outDir "plush.res"
+& $rc.FullName /nologo /fo $out (Join-Path $outDir "plush.rc")
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & (Join-Path $PSScriptRoot "sync-fragment-icon.ps1")
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,4 +1,4 @@
-module openshell.preamble;
+module plush.preamble;
 
 /// The line above the prompt. The globe is U+1F310 (not a flag emoji).
 /// Never render this as `L=en`. The link target is the `oso-lang:` scheme.

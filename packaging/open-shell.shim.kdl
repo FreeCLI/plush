@@ -1,9 +1,0 @@
-// Template. The installed copy uses an absolute target and a sha256.
-shim version=1 {
-    command "open-shell"
-    target "open-shell.exe"
-    owner "open-shell"
-    package "openshellorg.open-shell"
-    package-version "0.2.1"
-    working-dir "inherit"
-}

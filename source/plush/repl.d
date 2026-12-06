@@ -1,20 +1,20 @@
-module openshell.repl;
+module plush.repl;
 
 import std.stdio;
 
-import openshell.configstore;
-import openshell.helptext;
-import openshell.hints;
-import openshell.keys;
-import openshell.langcmd;
-import openshell.linebuf;
-import openshell.lineedit;
-import openshell.locale;
-import openshell.packs;
-import openshell.parser;
-import openshell.preamble;
+import plush.configstore;
+import plush.helptext;
+import plush.hints;
+import plush.keys;
+import plush.langcmd;
+import plush.linebuf;
+import plush.lineedit;
+import plush.locale;
+import plush.packs;
+import plush.parser;
+import plush.preamble;
 
-enum shellVersion = "0.2.1";
+enum shellVersion = "0.3.0";
 
 struct Hit
 {
@@ -135,7 +135,7 @@ int runRepl(string outputLang, LocaleCatalog cat)
                 auto parsed = parseLine(raw);
                 if (parsed.error.length)
                 {
-                    stderr.writeln("open-shell: ", parsed.error);
+                    stderr.writeln("plush: ", parsed.error);
                     next = true;
                     continue;
                 }
@@ -172,7 +172,7 @@ private int runBatch(Session s)
         auto parsed = parseLine(chomp(line));
         if (parsed.error.length)
         {
-            stderr.writeln("open-shell: ", parsed.error);
+            stderr.writeln("plush: ", parsed.error);
             continue;
         }
         auto words = s.packs.forLanguage(s.inputLang).mapLine(parsed.words);
@@ -193,7 +193,7 @@ private bool needsCooked(string[] words)
         return false;
     if (words[0] == "-version" || words[0] == "-lang")
         return false;
-    if (classifyHelpArgs(["open-shell"] ~ words).matched)
+    if (classifyHelpArgs(["plush"] ~ words).matched)
         return false;
     return true;
 }
@@ -205,7 +205,7 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
     if (words[0] == "exit")
     {
         if (words.length > 1)
-            stderr.writeln("open-shell: exit takes no arguments");
+            stderr.writeln("plush: exit takes no arguments");
         else
             quit = true;
         return;
@@ -217,7 +217,7 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
     }
     if (words[0] == "-version")
     {
-        writeln("open-shell ", shellVersion);
+        writeln("plush ", shellVersion);
         return;
     }
     if (words[0] == "-lang" && words.length >= 2)
@@ -230,7 +230,7 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
     }
     import prohelp.intercept : classifyHelpArgs;
 
-    if (classifyHelpArgs(["open-shell"] ~ words).matched)
+    if (classifyHelpArgs(["plush"] ~ words).matched)
     {
         runHelpWords(s, words, ed);
         return;
@@ -261,7 +261,7 @@ private void runLang(ref Session s, string[] args, LineEditor* ed)
         try
             s.config.save();
         catch (Exception e)
-            stderr.writeln("open-shell: could not save the input language: ", e.msg);
+            stderr.writeln("plush: could not save the input language: ", e.msg);
     }
     if (plan.picks.length)
         s.menu = plan.picks;
@@ -280,7 +280,7 @@ private void runHelpWords(ref Session s, string[] words, LineEditor* ed)
 {
     import prohelp.intercept : HelpMode, classifyHelpArgs;
 
-    auto cls = classifyHelpArgs(["open-shell"] ~ words);
+    auto cls = classifyHelpArgs(["plush"] ~ words);
     if (cls.error.length == 0 && cls.path.length && cls.path[0] == "lang")
     {
         string[] args;
@@ -317,13 +317,13 @@ private void runHelpWords(ref Session s, string[] words, LineEditor* ed)
         presentSessionHelp(["lang"] ~ args, langHelpText, "lang.sdl", ed);
         return;
     }
-    auto shellArgs = ["open-shell"] ~ words;
+    auto shellArgs = ["plush"] ~ words;
     if (cls.lang.length == 0 && s.outputLang.length && s.outputLang != "en")
     {
         shellArgs ~= "-lang";
         shellArgs ~= s.outputLang;
     }
-    presentSessionHelp(shellArgs, shellHelpText, "open-shell.sdl", ed);
+    presentSessionHelp(shellArgs, shellHelpText, "plush.sdl", ed);
 }
 
 private void presentSessionHelp(string[] args, string sdl, string label, LineEditor* ed)
@@ -456,7 +456,7 @@ private void runExternal(string[] words)
     }
     catch (ProcessException e)
     {
-        stderr.writeln("open-shell: ", e.msg);
+        stderr.writeln("plush: ", e.msg);
     }
 }
 

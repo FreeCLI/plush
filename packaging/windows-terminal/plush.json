@@ -1,0 +1,10 @@
+{
+    "profiles": [
+        {
+            "name": "Plus Shell",
+            "commandline": "plush",
+            "icon": "plush.ico",
+            "startingDirectory": "%USERPROFILE%"
+        }
+    ]
+}

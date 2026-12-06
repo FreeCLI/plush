@@ -1,4 +1,4 @@
-module openshell.keys;
+module plush.keys;
 
 /// Byte decoder for raw console input: UTF-8, C0 controls, and xterm CSI
 /// (arrows, home/end, delete, SGR mouse, cursor-position report).

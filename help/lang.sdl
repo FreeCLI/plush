@@ -2,9 +2,9 @@ command "lang" {
     title "Input language"
     summary "Switch the shell input language."
     description "One input language is active. English command names always work. History and saved text store the English names. Alias: L. -lang is the output language, not this command."
-    homepage "https://github.com/openshellorg/open-shell"
-    docs "https://github.com/openshellorg/open-shell/blob/main/docs/LANG.adoc"
-    issues "https://github.com/openshellorg/open-shell/issues"
+    homepage "https://github.com/FreeCLI/plush"
+    docs "https://github.com/FreeCLI/plush/blob/main/docs/LANG.adoc"
+    issues "https://github.com/FreeCLI/plush/issues"
 
     section "start" {
         summary "Switch or list"

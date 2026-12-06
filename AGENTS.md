@@ -7,6 +7,6 @@
 - Parity: `tests/parity/nu/` — Nushell Rust tree is baseline, not runtime
 - Interactive line editor, `lang` / `L`, packs `en` and `es`. `nu` and `bash` modes are not implemented
 - Locale table: DUB package `langcodes` (`~>0.1.0`). Do not commit a path dependency
-- User config (not in this repo): `%APPDATA%\open-shell\config.sdl` or `$XDG_CONFIG_HOME/open-shell/config.sdl` (paths will move to `plush` in a later release)
-- Icon: `assets/open-shell.svg`, `assets/open-shell.ico` (source of truth, embedded on Windows; `tools/sync-fragment-icon.ps1` copies it beside `packaging/windows-terminal/open-shell.json`)
+- User config (not in this repo): `%APPDATA%\plush\config.sdl` or `$XDG_CONFIG_HOME/plush/config.sdl`; a config left under the old `open-shell` folder is copied once on first start (`migrateLegacyConfig` in `source/plush/configstore.d`)
+- Icon: `assets/plush.svg`, `assets/plush.ico` (source of truth, embedded on Windows; `tools/sync-fragment-icon.ps1` copies it beside `packaging/windows-terminal/plush.json`)
 - Repo: https://github.com/FreeCLI/plush

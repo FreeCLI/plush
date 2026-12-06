@@ -42,12 +42,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "dist/${{ matrix.triplet }}"
-          if [ -f bin/open-shell.exe ]; then
-            cp bin/open-shell.exe "dist/${{ matrix.triplet }}/app.exe"
-            cp bin/open-shell.exe "dist/${{ matrix.triplet }}/open-shell.exe"
-          elif [ -f bin/open-shell ]; then
-            cp bin/open-shell "dist/${{ matrix.triplet }}/app"
-            cp bin/open-shell "dist/${{ matrix.triplet }}/open-shell"
+          if [ -f bin/plush.exe ]; then
+            cp bin/plush.exe "dist/${{ matrix.triplet }}/app.exe"
+            cp bin/plush.exe "dist/${{ matrix.triplet }}/plush.exe"
+          elif [ -f bin/plush ]; then
+            cp bin/plush "dist/${{ matrix.triplet }}/app"
+            cp bin/plush "dist/${{ matrix.triplet }}/plush"
           else
             echo "binary not found"
             find bin -maxdepth 2 -type f -print
@@ -93,22 +93,26 @@ jobs:
             trip=${trip#app-}
             args+=("${trip}=${f}")
           done
-          binary-tailor/binary-tailor pack -o open-shell.bin --name open-shell --version "${GITHUB_REF_NAME#v}" "${args[@]}"
-          for f in slices/**/open-shell slices/**/open-shell.exe; do
+          binary-tailor/binary-tailor pack -o plush.bin --name plush --version "${GITHUB_REF_NAME#v}" "${args[@]}"
+          for f in slices/**/plush slices/**/plush.exe; do
             trip=$(basename "$(dirname "$f")")
             trip=${trip#app-}
             ext=""
             case "$f" in
               *.exe) ext=".exe" ;;
             esac
-            cp "$f" "release-assets/open-shell-${trip}${ext}"
+            cp "$f" "release-assets/plush-${trip}${ext}"
           done
-          cp open-shell.bin release-assets/open-shell.bin
+          cp plush.bin release-assets/plush.bin
           mkdir -p packaging/windows-terminal
-          cp assets/open-shell.ico packaging/windows-terminal/open-shell.ico
-          (cd packaging/windows-terminal && zip -j ../../release-assets/open-shell-windows-terminal-fragment.zip open-shell.json open-shell.ico)
+          cp assets/plush.ico packaging/windows-terminal/plush.ico
+          (cd packaging/windows-terminal && zip -j ../../release-assets/plush-windows-terminal-fragment.zip plush.json plush.ico)
+      - name: Release notes from the changelog
+        shell: bash
+        run: bash tools/release-notes.sh "${GITHUB_REF_NAME#v}" "${GITHUB_REPOSITORY}" "${GITHUB_REF_NAME}" > release-notes.md
       - uses: softprops/action-gh-release@v3
         with:
+          body_path: release-notes.md
           files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

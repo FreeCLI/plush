@@ -1,4 +1,0 @@
-// Provisional user config. The shell writes the real file outside this repo.
-// Windows: %APPDATA%\open-shell\config.sdl
-// POSIX: $XDG_CONFIG_HOME/open-shell/config.sdl or ~/.config/open-shell/config.sdl
-input-lang "en"
