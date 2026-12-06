@@ -3,6 +3,9 @@
 
 == 2026-12-05
 
+=== FreeCLI rename (documentation)
+* Renamed for FreeCLI: OpenShellOrg is now FreeCLI (freecli.org) and open-shell is now Plus Shell (`plush`); links point to github.com/FreeCLI and docs.freecli.org.
+
 `0.2.1` ships the Windows Terminal fragment with its icon beside the JSON. `0.2.0` was the spec alignment pass. `0.1.1` followed `0.1.0`, which could not publish: GitHub no longer offers the `macos-14` runner, so the macOS image is built on `macos-15`.
 
 === Windows Terminal fragment icon
