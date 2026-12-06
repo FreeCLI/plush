@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
 & (Join-Path $PSScriptRoot "sync-fragment-icon.ps1")
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $srcDir = Join-Path $repo "packaging\windows-terminal"
 $dest = Join-Path $env:LOCALAPPDATA "Microsoft\Windows Terminal\Fragments\FreeCLI"
 New-Item -ItemType Directory -Force -Path $dest | Out-Null

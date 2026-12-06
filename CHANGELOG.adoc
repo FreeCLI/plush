@@ -1,6 +1,13 @@
 = Changelog
 :toclevels: 3
 
+== 0.3.1 - 2026-12-06
+
+The Windows Terminal fragment install script actually copies the files.
+
+=== Fragment install no longer exits early
+* `tools/install-windows-terminal-fragment.ps1` used to treat a missing `$LASTEXITCODE` after the icon sync as a failure and exit 0 before copying `plush.json` and `plush.ico`. A fresh PowerShell run never installed the `Fragments\FreeCLI\` fragment or removed the old `Fragments\OpenShellOrg\` copy. The script now continues when the sync leaves no exit code.
+
 == 0.3.0 - 2026-12-05
 
 Plus Shell. The project moved from OpenShellOrg to FreeCLI and `open-shell` is now `plush`. The shell itself is the same as 0.2.1; the names changed.
