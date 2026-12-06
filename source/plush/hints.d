@@ -1,4 +1,4 @@
-module openshell.hints;
+module plush.hints;
 
 /// Hint providers. The first provider that returns text wins.
 /// The line editor draws that text faded on the row under the cursor.

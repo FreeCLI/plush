@@ -59,12 +59,12 @@ Pack files are SDL. The format is provisional: `word "salir" token "exit"`.
 == Where the choice is stored
 
 Not in this repository.
-Config directory names still use `open-shell` until the rename release; Plus Shell will use `plush` paths later.
+The config folder is `plush`. Releases up to v0.2.1 (`open-shell`) used a folder named `open-shell`. On first start, if the `plush` config file does not exist and the old one does, the old file is copied to the new path once. The old file is not deleted.
 
-* Windows: `%APPDATA%\open-shell\config.sdl`
-* POSIX: `$XDG_CONFIG_HOME/open-shell/config.sdl`, or `~/.config/open-shell/config.sdl`
+* Windows: `%APPDATA%\plush\config.sdl`
+* POSIX: `$XDG_CONFIG_HOME/plush/config.sdl`, or `~/.config/plush/config.sdl`
 
-The key is `input-lang`. See link:../config/open-shell.example.sdl[config/open-shell.example.sdl].
+The key is `input-lang`. See link:../config/plush.example.sdl[config/plush.example.sdl].
 
 == Provisional
 

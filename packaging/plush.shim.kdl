@@ -1,0 +1,9 @@
+// Template. The installed copy uses an absolute target and a sha256.
+shim version=1 {
+    command "plush"
+    target "plush.exe"
+    owner "plush"
+    package "freecli.plush"
+    package-version "0.3.0"
+    working-dir "inherit"
+}

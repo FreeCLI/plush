@@ -31,8 +31,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f packaging/windows-terminal/open-shell.json
-          test -f packaging/windows-terminal/open-shell.ico
-          cmp -s assets/open-shell.ico packaging/windows-terminal/open-shell.ico
+          test -f packaging/windows-terminal/plush.json
+          test -f packaging/windows-terminal/plush.ico
+          cmp -s assets/plush.ico packaging/windows-terminal/plush.ico
       - name: Reject path dependencies
         run: ldc2 -run tools/check-no-path-deps.d

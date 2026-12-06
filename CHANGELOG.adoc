@@ -1,6 +1,24 @@
 = Changelog
 :toclevels: 3
 
+== 0.3.0 - 2026-12-05
+
+Plus Shell. The project moved from OpenShellOrg to FreeCLI and `open-shell` is now `plush`. The shell itself is the same as 0.2.1; the names changed.
+
+=== Renamed to plush
+* The DUB package, the command, the executable and the D package path are `plush` (`source/plush/`, modules `plush.*`). Error messages start with `plush:`.
+* Release files are `plush-<platform>`, `plush.bin` and `plush-windows-terminal-fragment.zip`. Releases up to 0.2.1 used `open-shell-...` names.
+* Icon files are `assets/plush.svg`, `assets/plush.ico`, `assets/icons/plush-*.svg` and `assets/png/plush-*.png`. The Windows resource is `source/windows/plush.rc`.
+* The Windows Terminal fragment is `plush.json` and `plush.ico`, installed under `Fragments\FreeCLI\`. `tools/install-windows-terminal-fragment.ps1` also removes the old `Fragments\OpenShellOrg\` copy.
+* Shim manifests name the `plush` command, package `freecli.plush`.
+* The `oso` syntax mode, the `oso-lang:` link scheme, `OSO_*` environment variables and the `osh` alias are unchanged.
+* Detail: link:changelog-details/2026-12-05%20-%20rename-plush.adoc[2026-12-05 - rename to plush].
+
+=== Config moves to plush
+* The user config is `%APPDATA%\plush\config.sdl` (or `$XDG_CONFIG_HOME/plush/config.sdl`). On first start, a config left by `open-shell` is copied there once. The old file is not deleted.
+
+=== Release notes come from the changelog
+* The release workflow builds the notes from this file (`tools/release-notes.sh`) and publishes them with `body_path`. Releases 0.1.1 and 0.2.1 went out with empty notes.
 == 2026-12-05
 
 === FreeCLI rename (documentation)

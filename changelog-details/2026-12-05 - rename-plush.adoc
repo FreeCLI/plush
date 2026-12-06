@@ -1,0 +1,16 @@
+= 2026-12-05
+
+== Rename to plush
+
+`open-shell` is now `plush` (Plus Shell), in the FreeCLI organization.
+
+* `dub.sdl`: `name`, `targetName`, `authors`, `homepage` and `copyright` use `plush` and `FreeCLI`.
+* D sources moved from `source/openshell/` to `source/plush/`; modules are `plush.*`.
+* Help text moved to `help/plush.sdl`; the Windows resource to `source/windows/plush.rc`; the example config to `config/plush.example.sdl`.
+* The config folder is `plush`. `migrateLegacyConfig` copies a config from the `open-shell` folder once, only when the new file does not exist.
+* `.devcentr/file-ownership.sdl` lists the renamed files under `FreeCLI/plush`.
+* CI and release use the `plush` file names. `publish-dub.yml` registers the package `plush`.
+
+Left alone on purpose: the `oso` syntax mode, the `oso-lang:` link scheme, `OSO_*` environment variables, `osh-shim.exe` and `.osh-shims`, and the `osh` alias command.
+
+DUB: the package `plush` is not registered on code.dlang.org yet. The `dub-publish` job still needs registry secrets or a registration with the maintainer's login.

@@ -1,8 +1,8 @@
-module openshell.lineedit;
+module plush.lineedit;
 
-import openshell.keys;
-import openshell.linebuf;
-import openshell.preamble;
+import plush.keys;
+import plush.linebuf;
+import plush.preamble;
 
 /// Raw line editor. Windows uses the console API with VT processing.
 /// POSIX uses termios. Mouse clicks are SGR (DECSET 1000 + 1006).

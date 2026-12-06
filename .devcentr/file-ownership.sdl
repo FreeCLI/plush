@@ -1,10 +1,10 @@
 catalog "file-ownership" version "1" {
-    owner "openshellorg/open-shell" {
-        repository "https://github.com/openshellorg/open-shell"
-        icon "assets/open-shell.ico"
-        file "help/open-shell.sdl" {
+    owner "FreeCLI/plush" {
+        repository "https://github.com/FreeCLI/plush"
+        icon "assets/plush.ico"
+        file "help/plush.sdl" {
             scope sole
-            role "Help text for the open-shell command."
+            role "Help text for the plush command."
         }
         file "help/lang.sdl" {
             scope sole
@@ -18,13 +18,13 @@ catalog "file-ownership" version "1" {
             scope sole
             role "Example Spanish input pack."
         }
-        file "config/open-shell.example.sdl" {
+        file "config/plush.example.sdl" {
             scope sole
             role "Example of the user config the shell writes outside the repo."
         }
-        file "packaging/windows-terminal/open-shell.json" {
+        file "packaging/windows-terminal/plush.json" {
             scope sole
-            role "Windows Terminal profile fragment for Open Shell. Its icon file is a copy of assets/open-shell.ico, kept in sync by tools/sync-fragment-icon.ps1."
+            role "Windows Terminal profile fragment for Plus Shell. Its icon file is a copy of assets/plush.ico, kept in sync by tools/sync-fragment-icon.ps1."
         }
         file "tools/install-windows-terminal-fragment.ps1" {
             scope sole
@@ -32,11 +32,11 @@ catalog "file-ownership" version "1" {
         }
         file "tools/sync-fragment-icon.ps1" {
             scope sole
-            role "Copies assets/open-shell.ico beside the Terminal fragment."
+            role "Copies assets/plush.ico beside the Terminal fragment."
         }
-        file "packaging/open-shell.shim.kdl" {
+        file "packaging/plush.shim.kdl" {
             scope sole
-            role "Shim manifest template for the open-shell command."
+            role "Shim manifest template for the plush command."
         }
         file "packaging/osh.shim.kdl" {
             scope sole

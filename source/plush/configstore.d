@@ -1,8 +1,8 @@
-module openshell.configstore;
+module plush.configstore;
 
 /// User config for the input language. This file is outside the repo.
-/// Windows: %APPDATA%\open-shell\config.sdl
-/// POSIX: $XDG_CONFIG_HOME/open-shell/config.sdl or ~/.config/open-shell/config.sdl
+/// Windows: %APPDATA%\plush\config.sdl
+/// POSIX: $XDG_CONFIG_HOME/plush/config.sdl or ~/.config/plush/config.sdl
 /// Provisional keys: `input-lang` only.
 
 struct UserConfig
@@ -17,6 +17,7 @@ struct UserConfig
 
         UserConfig c;
         c.path = buildPath(configDir(), "config.sdl");
+        migrateLegacyConfig(buildPath(legacyConfigDir(), "config.sdl"), c.path);
         if (exists(c.path))
         {
             try
@@ -56,10 +57,21 @@ UserConfig parseConfig(string src) @safe pure
 
 string serializeConfig(string inputLang) @safe pure
 {
-    return "// Open Shell user config. Provisional.\ninput-lang \"" ~ inputLang ~ "\"\n";
+    return "// Plus Shell user config. Provisional.\ninput-lang \"" ~ inputLang ~ "\"\n";
 }
 
 string configDir()
+{
+    return configDirNamed("plush");
+}
+
+/// The folder releases up to v0.2.1 used, when the program was named `open-shell`.
+string legacyConfigDir()
+{
+    return configDirNamed("open-shell");
+}
+
+private string configDirNamed(string name)
 {
     import std.path : buildPath;
     import std.process : environment;
@@ -67,14 +79,37 @@ string configDir()
     version (Windows)
     {
         auto base = environment.get("APPDATA", ".");
-        return buildPath(base, "open-shell");
+        return buildPath(base, name);
     }
     else
     {
         auto xdg = environment.get("XDG_CONFIG_HOME");
         if (xdg.length == 0)
             xdg = buildPath(environment.get("HOME", "."), ".config");
-        return buildPath(xdg, "open-shell");
+        return buildPath(xdg, name);
+    }
+}
+
+/// One-time migration from the `open-shell` config. Copies `oldPath` to
+/// `newPath` only when `newPath` does not exist and `oldPath` does. The old
+/// file is left in place, so an older release keeps working. Returns true
+/// when a file was copied. Never throws; a failed copy just means no migration.
+bool migrateLegacyConfig(string oldPath, string newPath)
+{
+    import std.file : copy, exists, mkdirRecurse;
+    import std.path : dirName;
+
+    try
+    {
+        if (exists(newPath) || !exists(oldPath))
+            return false;
+        mkdirRecurse(dirName(newPath));
+        copy(oldPath, newPath);
+        return true;
+    }
+    catch (Exception)
+    {
+        return false;
     }
 }
 
@@ -137,4 +172,39 @@ unittest
     assert(c.inputLang == "es-MX");
     auto again = parseConfig(serializeConfig("en"));
     assert(again.inputLang == "en");
+}
+
+unittest
+{
+    import std.file : exists, mkdirRecurse, readText, rmdirRecurse, tempDir, write;
+    import std.path : buildPath;
+    import std.conv : to;
+    import std.process : thisProcessID;
+
+    auto root = buildPath(tempDir(), "plush-config-migration-" ~ thisProcessID.to!string);
+    if (exists(root))
+        rmdirRecurse(root);
+    scope (exit)
+    {
+        if (exists(root))
+            rmdirRecurse(root);
+    }
+    auto oldPath = buildPath(root, "open-shell", "config.sdl");
+    auto newPath = buildPath(root, "plush", "config.sdl");
+
+    // No old file: nothing happens.
+    assert(!migrateLegacyConfig(oldPath, newPath));
+    assert(!exists(newPath));
+
+    // Old file, no new file: copied once, old file kept.
+    mkdirRecurse(buildPath(root, "open-shell"));
+    write(oldPath, "input-lang \"es-MX\"\n");
+    assert(migrateLegacyConfig(oldPath, newPath));
+    assert(readText(newPath) == "input-lang \"es-MX\"\n");
+    assert(exists(oldPath));
+
+    // A later choice in the new file is never overwritten.
+    write(newPath, "input-lang \"de\"\n");
+    assert(!migrateLegacyConfig(oldPath, newPath));
+    assert(readText(newPath) == "input-lang \"de\"\n");
 }

@@ -9,7 +9,7 @@ jobs:
   register:
     uses: dlang-supplemental/dub-publish/.github/workflows/register-package.yml@main
     with:
-      package: open-shell
+      package: plush
       url: https://github.com/${{ github.repository }}
       root: .
       ignore_fork: false
@@ -33,4 +33,4 @@ jobs:
         env:
           DUB_REGISTRY_USER: ${{ secrets.DUB_REGISTRY_USER }}
           DUB_REGISTRY_PASSWORD: ${{ secrets.DUB_REGISTRY_PASSWORD }}
-        run: dub run -- categories -n open-shell --category library.development --category application.desktop.development
+        run: dub run -- categories -n plush --category library.development --category application.desktop.development

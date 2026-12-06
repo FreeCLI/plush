@@ -1,4 +1,4 @@
-module openshell.packs;
+module plush.packs;
 
 /// One input pack maps localized words to canonical English tokens.
 /// Words that are not in the pack pass through, so English always works.
@@ -31,7 +31,7 @@ struct PackSet
 
     Pack forLanguage(string canonical)
     {
-        import openshell.locale : primaryLanguage;
+        import plush.locale : primaryLanguage;
 
         auto id = primaryLanguage(canonical);
         if (auto p = id in byLang)

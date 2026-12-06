@@ -1,10 +1,10 @@
-module openshell.langcodes_catalog;
+module plush.langcodes_catalog;
 
 import langcodes : Region, Tag;
-import openshell.locale;
+import plush.locale;
 
 /// Live catalog over `langcodes`. The collision unittest is the build check
-/// for shipped locales against open-shell's builtin names.
+/// for shipped locales against plush's builtin names.
 
 class LangcodesCatalog : LocaleCatalog
 {

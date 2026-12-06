@@ -1,9 +1,9 @@
-module openshell.helptext;
+module plush.helptext;
 
 /// Help rendering is prohelp. These strings are the schemas it reads.
 /// `interceptHelp` carries the exit status: a usage error is 2.
 
-enum shellHelpText = import("open-shell.sdl");
+enum shellHelpText = import("plush.sdl");
 enum langHelpText = import("lang.sdl");
 
 int presentHelp(string[] args, string sdl, string label)
@@ -22,26 +22,26 @@ unittest
     import prohelp.intercept : HelpMode, classifyHelpArgs;
     import std.string : indexOf;
 
-    auto legacy = classifyHelpArgs(["open-shell", "--help"]);
+    auto legacy = classifyHelpArgs(["plush", "--help"]);
     assert(legacy.matched && legacy.error.length == 0);
     assert(legacy.mode == HelpMode.none);
 
-    auto shortHelp = classifyHelpArgs(["open-shell", "-h"]);
+    auto shortHelp = classifyHelpArgs(["plush", "-h"]);
     assert(shortHelp.matched && shortHelp.error.length == 0);
 
-    auto interact = classifyHelpArgs(["open-shell", "-help/interactive"]);
+    auto interact = classifyHelpArgs(["plush", "-help/interactive"]);
     assert(interact.matched && interact.mode == HelpMode.interact);
     assert(interact.error.length == 0 && interact.deprecation.length == 0);
 
-    auto pane = classifyHelpArgs(["open-shell", "help/pane"]);
+    auto pane = classifyHelpArgs(["plush", "help/pane"]);
     assert(pane.matched && pane.mode == HelpMode.pane);
 
-    auto glued = classifyHelpArgs(["open-shell", "?i"]);
+    auto glued = classifyHelpArgs(["plush", "?i"]);
     assert(glued.matched && glued.error.length == 0);
     assert(glued.mode == HelpMode.interact);
     assert(glued.deprecation.indexOf("-help/i") > 0);
 
-    auto colon = classifyHelpArgs(["open-shell", "?:i"]);
+    auto colon = classifyHelpArgs(["plush", "?:i"]);
     assert(colon.matched && colon.mode == HelpMode.interact);
     assert(colon.deprecation.indexOf("-help/i") > 0);
 

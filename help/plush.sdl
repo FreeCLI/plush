@@ -1,22 +1,22 @@
-command "open-shell" {
-    title "Open Shell"
+command "plush" {
+    title "Plus Shell"
     summary "Start the shell."
     description "A bare invocation starts the line editor. -help prints this text and does not start the shell."
-    homepage "https://github.com/openshellorg/open-shell"
-    docs "https://github.com/openshellorg/open-shell/blob/main/docs/LANG.adoc"
-    issues "https://github.com/openshellorg/open-shell/issues"
+    homepage "https://github.com/FreeCLI/plush"
+    docs "https://github.com/FreeCLI/plush/blob/main/docs/LANG.adoc"
+    issues "https://github.com/FreeCLI/plush/issues"
 
     section "start" {
         summary "Start the shell"
         content "Type a program name and its arguments. Builtins: lang, exit, help. exit leaves the shell. Ctrl+D on an empty line does the same. Ctrl+C clears the line."
-        example "Start" "open-shell"
+        example "Start" "plush"
     }
 
     section "language" {
         summary "Input language and output language"
         content "The line above the prompt shows a globe and the active code. Click that line, or run lang. The text you were typing is restored afterward. -lang sets the language help answers in. It does not change the input language, and it does not use an equals sign."
         example "List regions" "lang"
-        example "Help in another language" "open-shell -help/interact -lang de"
+        example "Help in another language" "plush -help/interact -lang de"
     }
 
     section "compatibility" {

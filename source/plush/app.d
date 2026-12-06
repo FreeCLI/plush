@@ -1,13 +1,13 @@
-module openshell.app;
+module plush.app;
 
 import std.stdio;
 
-import openshell.configstore;
-import openshell.helptext;
-import openshell.langcodes_catalog;
-import openshell.launch;
-import openshell.locale;
-import openshell.repl;
+import plush.configstore;
+import plush.helptext;
+import plush.langcodes_catalog;
+import plush.launch;
+import plush.locale;
+import plush.repl;
 
 int main(string[] args)
 {
@@ -17,8 +17,8 @@ int main(string[] args)
     auto launch = parseLaunch(args[1 .. $]);
     if (launch.help)
     {
-        auto program = args.length ? args[0] : "open-shell";
-        return presentHelp([program] ~ launch.helpArgs, shellHelpText, "open-shell.sdl");
+        auto program = args.length ? args[0] : "plush";
+        return presentHelp([program] ~ launch.helpArgs, shellHelpText, "plush.sdl");
     }
     if (launch.error.length)
     {
@@ -27,7 +27,7 @@ int main(string[] args)
     }
     if (launch.versionOnly)
     {
-        writeln("open-shell ", shellVersion);
+        writeln("plush ", shellVersion);
         return 0;
     }
     if (launch.syntaxWarning.length)
