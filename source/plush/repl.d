@@ -14,7 +14,7 @@ import plush.packs;
 import plush.parser;
 import plush.preamble;
 
-enum shellVersion = "0.3.1";
+enum shellVersion = "0.4.0";
 
 struct Hit
 {

@@ -1,5 +1,5 @@
 name "plush"
-description "Plus Shell - D language shell. Default syntax mode oso."
+description "Plus Shell - D language shell. Default syntax mode sos."
 authors "FreeCLI"
 homepage "https://github.com/FreeCLI/plush"
 license "MIT"
@@ -15,7 +15,7 @@ mainSourceFile "source/plush/app.d"
 // Registry dependencies. A local `dub add-override` is for development only.
 // Do not commit a path dependency. CI rejects a filesystem override.
 dependency "langcodes" version="~>0.1.0"
-dependency "prohelp" version="~>0.3.1"
+dependency "prohelp" version="~>0.4.1"
 
 preGenerateCommands "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tools\\compile-res.ps1" platform="windows"
 sourceFiles "source/windows/plush.res" platform="windows"

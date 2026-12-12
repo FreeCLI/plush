@@ -15,7 +15,7 @@ The globe is U+1F310. Flag emoji are not used.
 The line is never drawn as `L=en`.
 
 Clicking the line runs `lang` and then puts your unfinished command back (the same idea as zsh push-line).
-Where the terminal can draw the globe, the line is an OSC 8 link whose target is `oso-lang:`.
+Where the terminal can draw the globe, the line is an OSC 8 link whose target is `sos-lang:`.
 The editor also accepts an SGR mouse click on that line.
 conhost, and any terminal that cannot draw the globe, shows the code in brackets and no link.
 `lang` prints a numbered list. `lang 1` picks the first entry of the list `lang` printed last.
@@ -70,7 +70,7 @@ The key is `input-lang`. See link:../config/plush.example.sdl[config/plush.examp
 
 * The line split is not the full NS-15 grammar. Double quotes are literal. Single quotes are ordinary characters.
 * JSON help is prohelp's own message that JSON help is not available yet.
-* A glued `?i` warns once and still opens help, which is what prohelp 0.3.1 does. `?:i` warns once, for this release.
+* `?`, a glued `?i` and `?:i` are not help triggers. prohelp 0.4 rejects `?:i` with exit 2 and names `-help/i`.
 * `nu` and `bash` modes print a notice and start this line editor.
 * Output language does not translate the prompt.
 * The input language is saved in the user config. Whether that write should be session-only is open.

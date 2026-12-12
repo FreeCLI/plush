@@ -3,7 +3,7 @@
 - Architecture: https://docs.freecli.org/shell-architecture/plush/
 - Typography: curated default cell font **Consolas** — https://docs.freecli.org/shell-architecture/typography.html (override allowed; do not bundle font files)
 - Placeholder theme: `config/theme.example.sdl` — `font.monospace = "Consolas"`
-- Default mode `oso`; compatibility `nu`, `bash` — see `docs/MODES.adoc`
+- Default mode `sos`; compatibility `nu`, `bash` — see `docs/MODES.adoc`
 - Parity: `tests/parity/nu/` — Nushell Rust tree is baseline, not runtime
 - Interactive line editor, `lang` / `L`, packs `en` and `es`. `nu` and `bash` modes are not implemented
 - Locale table: DUB package `langcodes` (`~>0.1.0`). Do not commit a path dependency

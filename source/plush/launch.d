@@ -9,7 +9,7 @@ struct Launch
     bool help;
     string[] helpArgs;
     string deprecation;
-    string syntaxMode = "oso";
+    string syntaxMode = "sos";
     string syntaxWarning;
     string outputLang;
     string error;
@@ -37,20 +37,26 @@ Launch parseLaunch(string[] args)
         {
             if (i + 1 >= args.length)
             {
-                launch.error = "plush: -syntax-mode needs oso, nu, or bash";
+                launch.error = "plush: -syntax-mode needs sos, nu, or bash";
                 launch.repl_ = false;
                 return launch;
             }
             i++;
             auto mode = args[i];
-            if (mode != "oso" && mode != "nu" && mode != "bash")
+            if (mode == "oso")
+            {
+                // Pre-0.4 name for the native mode. Accepted for this release only.
+                mode = "sos";
+                launch.syntaxWarning = "plush: -syntax-mode oso is now sos. oso still works in this release.";
+            }
+            if (mode != "sos" && mode != "nu" && mode != "bash")
             {
                 launch.error = "plush: unknown syntax mode '" ~ mode ~ "'";
                 launch.repl_ = false;
                 return launch;
             }
             launch.syntaxMode = mode;
-            if (mode != "oso")
+            if (mode != "sos")
                 launch.syntaxWarning = "plush: " ~ mode
                     ~ " mode is not implemented in this build; starting the line editor.";
             continue;
@@ -156,13 +162,12 @@ unittest
     auto shortHelp = parseLaunch(["-h"]);
     assert(shortHelp.help && shortHelp.error.length == 0);
 
+    // prohelp 0.4: glued ?i is not a help trigger, and ?:i is a usage error naming -help/i.
     auto glued = parseLaunch(["?i"]);
-    assert(glued.help && glued.error.length == 0);
-    assert(glued.deprecation.indexOf("-help/i") > 0);
+    assert(!glued.help);
 
     auto colon = parseLaunch(["?:i"]);
-    assert(colon.help && colon.deprecation.indexOf("-help/i") > 0);
-    assert(colon.error.length == 0);
+    assert(colon.error.indexOf("-help/i") >= 0 && !colon.repl_);
 
     auto ver = parseLaunch(["-version"]);
     assert(ver.versionOnly && !ver.repl_ && !ver.help);
@@ -170,11 +175,17 @@ unittest
     auto lang = parseLaunch(["-lang", "de"]);
     assert(lang.repl_ && lang.outputLang == "de" && !lang.help);
 
-    auto eq = parseLaunch(["-syntax-mode=oso"]);
+    auto eq = parseLaunch(["-syntax-mode=sos"]);
     assert(eq.error.length);
 
     auto langEq = parseLaunch(["-lang=de"]);
     assert(langEq.error.length);
+
+    auto old = parseLaunch(["-syntax-mode", "oso"]);
+    assert(old.repl_ && old.syntaxMode == "sos" && old.syntaxWarning.length);
+
+    auto native = parseLaunch(["-syntax-mode", "sos"]);
+    assert(native.repl_ && native.syntaxMode == "sos" && !native.syntaxWarning.length);
 
     auto nu = parseLaunch(["-syntax-mode", "nu"]);
     assert(nu.repl_ && nu.syntaxWarning.length);

@@ -218,7 +218,7 @@ private void addLinked(ref Painted p, string visible, string word, string[] argv
         col0 = cast(int) at + 1;
         col1 = col0 + cast(int) word.length - 1;
         if (osc)
-            raw = visible[0 .. at] ~ osc8("oso-lang:" ~ word, word) ~ visible[at + word.length .. $];
+            raw = visible[0 .. at] ~ osc8("sos-lang:" ~ word, word) ~ visible[at + word.length .. $];
     }
     p.spans ~= Span(cast(int) p.lines.length, col0, col1, argv);
     p.lines ~= visible;
@@ -404,7 +404,7 @@ unittest
     {
         if (line.indexOf("africa") >= 0)
             sawAfrica = true;
-        if (painted.raw[i].indexOf("oso-lang:africa") >= 0)
+        if (painted.raw[i].indexOf("sos-lang:africa") >= 0)
             sawLink = true;
     }
     assert(sawAfrica && sawLink);

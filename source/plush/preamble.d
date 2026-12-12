@@ -1,7 +1,7 @@
 module plush.preamble;
 
 /// The line above the prompt. The globe is U+1F310 (not a flag emoji).
-/// Never render this as `L=en`. The link target is the `oso-lang:` scheme.
+/// Never render this as `L=en`. The link target is the `sos-lang:` scheme.
 /// Terminals that cannot draw the globe get `[code]` and no hyperlink;
 /// the numbered `lang` menu is the click path there.
 
@@ -23,7 +23,7 @@ Preamble makePreamble(string code, bool globe) @safe pure
     {
         p.visible = "\U0001F310 " ~ code;
         p.cols = 2 + 1 + cast(int) code.length;
-        p.rendered = osc8("oso-lang:", p.visible);
+        p.rendered = osc8("sos-lang:", p.visible);
     }
     else
     {
@@ -47,7 +47,7 @@ unittest
     assert(g.cols == 2 + 1 + 2);
     assert(g.visible.length > 2);
     assert(g.rendered.length > g.visible.length);
-    assert(g.rendered.indexOf("oso-lang:") > 0);
+    assert(g.rendered.indexOf("sos-lang:") > 0);
 
     auto b = makePreamble("en-US", false);
     assert(b.visible == "[en-US]");

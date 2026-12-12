@@ -1,6 +1,6 @@
 # Plus Shell (`plush`)
 
-Plus Shell is the FreeCLI reference shell, written in D. The default syntax mode is `oso`. `nu` and `bash` are compatibility modes and are not implemented in this build.
+Plus Shell is the FreeCLI reference shell, written in D. The default syntax mode is `sos` (the Standard Shell input language). `nu` and `bash` are compatibility modes and are not implemented in this build.
 
 Architecture: [Plus Shell](https://docs.freecli.org/shell-architecture/plush/)
 
@@ -14,9 +14,9 @@ Build from source:
 dub build --compiler=ldc2 --build=release
 ```
 
-The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.3.1` from the DUB registry. The shell itself is the [`plush`](https://code.dlang.org/packages/plush) package (0.3.0 and 0.3.1). prohelp 0.3.2 is also on DUB.
+The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.4.1` from the DUB registry. The shell itself is the [`plush`](https://code.dlang.org/packages/plush) package.
 
-The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder). Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment. The current release is [v0.3.1](https://github.com/FreeCLI/plush/releases/tag/v0.3.1); it fixes the Windows Terminal fragment install script. The shim package is `freecli.plush`, with commands `plush` and `osh`.
+The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder). Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment. The current release is [v0.4.0](https://github.com/FreeCLI/plush/releases/tag/v0.4.0); it renames the native syntax mode from `oso` to `sos`. The shim package is `freecli.plush`, with commands `plush` and `osh`.
 
 A bare `plush` starts the line editor. `plush -help` prints help and does not start it. `-h` and `--help` do the same. `-help/interact` opens the viewer.
 

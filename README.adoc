@@ -1,5 +1,5 @@
 = Plus Shell (`plush`)
-:description: Plus Shell, the FreeCLI reference shell (D). Default syntax mode oso. nu and bash are compatibility modes.
+:description: Plus Shell, the FreeCLI reference shell (D). Default syntax mode sos. nu and bash are compatibility modes.
 
 link:https://docs.freecli.org/shell-architecture/plush/[Architecture spec]
 link:https://github.com/FreeCLI/shell-architecture[shell-architecture]
@@ -28,8 +28,8 @@ Do not commit a path dependency. A local `dub add-override` is only for developm
 
 The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder).
 Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment.
-The current release is link:https://github.com/FreeCLI/plush/releases/tag/v0.3.1[v0.3.1]; it fixes the Windows Terminal fragment install script.
-The DUB package is link:https://code.dlang.org/packages/plush[`plush`] (0.3.0 and 0.3.1).
+The current release is link:https://github.com/FreeCLI/plush/releases/tag/v0.4.0[v0.4.0]; it renames the native syntax mode from `oso` to `sos`.
+The DUB package is link:https://code.dlang.org/packages/plush[`plush`] (0.3.0 and later).
 The shim package is `freecli.plush`, with commands `plush` and `osh`.
 
 A bare `plush` starts the line editor.

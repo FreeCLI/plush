@@ -36,18 +36,15 @@ unittest
     auto pane = classifyHelpArgs(["plush", "help/pane"]);
     assert(pane.matched && pane.mode == HelpMode.pane);
 
+    // prohelp 0.4: glued ?i is not a help trigger, and ?:i is a usage error naming -help/i.
     auto glued = classifyHelpArgs(["plush", "?i"]);
-    assert(glued.matched && glued.error.length == 0);
-    assert(glued.mode == HelpMode.interact);
-    assert(glued.deprecation.indexOf("-help/i") > 0);
+    assert(!glued.matched);
 
     auto colon = classifyHelpArgs(["plush", "?:i"]);
-    assert(colon.matched && colon.mode == HelpMode.interact);
-    assert(colon.deprecation.indexOf("-help/i") > 0);
+    assert(colon.matched && colon.error.indexOf("-help/i") >= 0);
 
     auto both = classifyHelpArgs(["lang", "?:de,i"]);
-    assert(both.lang == "de" && both.mode == HelpMode.interact);
-    assert(both.deprecation.indexOf("-help/i -lang de") > 0);
+    assert(both.matched && both.error.indexOf("-help/i -lang de") >= 0);
 
     assert(shellHelpText.indexOf("compatibility") > 0);
     assert(langHelpText.indexOf("en-US : enus / en_us") > 0);

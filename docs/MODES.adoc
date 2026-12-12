@@ -3,18 +3,18 @@
 |===
 | Mode id | Role
 
-| *`oso`* (default) | Plus Shell native syntax + FreeCLI display/context layers
+| *`sos`* (default) | Plus Shell native syntax + FreeCLI display/context layers
 | *`nu`* | Nushell compatibility — parity tests in `tests/parity/nu/`
 | *`bash`* | POSIX/bash-ish classical syntax
 |===
 
 Spec: link:https://docs.freecli.org/shell-architecture/plush/[Plus Shell @ shell-architecture].
 
-The line editor in this build is the `oso` path, and the word split is provisional.
+The line editor in this build is the `sos` path, and the word split is provisional.
 A switch and its value stay separate words, including a level (`-clean 2`, `-clean high`, `-verbose 0`).
 The program that declares the switch decides whether the next word is in its level set (`0` to `9`, `low`, `med`, `high`).
 A slash stays inside the word (`-video/codec`).
-On the shell's own command line a repeated dash is rejected, except `--help` and `--?`, which open help.
+On the shell's own command line a repeated dash is rejected, except `--help`, which opens help.
 A line that starts another program still passes `--` through, because that word belongs to the program.
-`-syntax-mode nu` and `-syntax-mode bash` print a notice and start that same editor.
+`-syntax-mode oso` still selects `sos` in 0.4.x and prints a notice. `-syntax-mode nu` and `-syntax-mode bash` print a notice and start that same editor.
 The input language command is documented in link:LANG.adoc[LANG.adoc].
