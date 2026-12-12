@@ -116,3 +116,49 @@ jobs:
           files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-winget:
+    name: Publish Winget Package
+    # Runs inside this workflow because a release created with GITHUB_TOKEN
+    # does not fire `release` events for other workflows.
+    # The first listing (FreeCLI.Plush) is a manual winget-pkgs PR; later
+    # stable tags update it here. Needs a classic PAT with public_repo as
+    # WINGET_TOKEN (FreeCLI org or repo secret); skips with a warning if unset.
+    if: github.ref_type == 'tag'
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Gate stable tag and WINGET_TOKEN
+        id: gate
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${WINGET_TOKEN:-}" ]; then
+            echo "::warning::WINGET_TOKEN not set - skipping winget submission"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$TAG" in
+            v*-*) echo "::notice::Skipping prerelease tag $TAG"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            v*) ;;
+            *) echo "::warning::Unexpected tag $TAG"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Submit to microsoft/winget-pkgs
+        if: steps.gate.outputs.ok == 'true'
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: FreeCLI.Plush
+          version: ${{ steps.gate.outputs.version }}
+          release-tag: ${{ steps.gate.outputs.tag }}
+          installers-regex: 'plush-windows-(x64|arm64)\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
+          max-versions-to-keep: 5
