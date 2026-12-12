@@ -34,7 +34,7 @@ The shim package is `freecli.plush`, with commands `plush` and `osh`.
 
 A bare `plush` starts the line editor.
 `-help` prints help and does not start the shell.
-`-h` and `--help` do the same. `--help` is the compatibility trigger; other repeated dashes are rejected.
+`-h` and `--help` do the same. Long options take one or two dashes (`--version`, `-version`), and `--lang=de` works like `-lang de`.
 `-help/interact` opens the help viewer. Docs teach that long form.
 Ctrl+C clears the line. Ctrl+D on an empty line, or `exit`, leaves.
 

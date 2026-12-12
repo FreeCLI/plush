@@ -1,6 +1,12 @@
 = Changelog
 :toclevels: 3
 
+== Unreleased
+
+=== GNU-style long options on the shell's command line
+
+* Follows the 2026-12-12 NS-15 option syntax. `--version`, `--lang de`, `--lang=de` and `--syntax-mode=sos` work like their one-dash forms; they are no longer rejected as retired. A bare `--` ends options, and `---x` is an error. Built on prohelp 0.5.0, so help lists long options as `--name`.
+
 == 0.4.0 - 2026-12-12
 
 === The native syntax mode is `sos`

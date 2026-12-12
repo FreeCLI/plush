@@ -15,9 +15,50 @@ struct Launch
     string error;
 }
 
-Launch parseLaunch(string[] args)
+Launch parseLaunch(string[] rawArgs)
 {
+    import std.string : indexOf;
+
     Launch launch;
+    // NS-15 (2026-12-12): `--name` is the long option `name` (same as `-name`),
+    // `--name=value` and `-name=value` carry a value, a bare `--` ends options,
+    // and three or more dashes are a usage error.
+    string[] args;
+    foreach (idx, a; rawArgs)
+    {
+        if (a == "--")
+        {
+            if (idx + 1 < rawArgs.length)
+            {
+                launch.error = "plush: unexpected argument '" ~ rawArgs[idx + 1]
+                    ~ "'. A bare invocation starts the shell.";
+                launch.repl_ = false;
+                return launch;
+            }
+            break;
+        }
+        if (a.length >= 3 && a[0 .. 3] == "---")
+        {
+            launch.error = "plush: invalid option '" ~ a ~ "': three or more dashes are not an option";
+            launch.repl_ = false;
+            return launch;
+        }
+        auto norm = (a.length > 2 && a[0 .. 2] == "--") ? a[1 .. $] : a;
+        auto eq = norm.indexOf('=');
+        if (eq > 1 && norm[0] == '-' && (norm[0 .. eq] == "-lang" || norm[0 .. eq] == "-syntax-mode"))
+        {
+            if (eq + 1 >= norm.length)
+            {
+                launch.error = "plush: " ~ norm[0 .. eq] ~ " needs a value";
+                launch.repl_ = false;
+                return launch;
+            }
+            args ~= norm[0 .. eq];
+            args ~= norm[eq + 1 .. $];
+            continue;
+        }
+        args ~= norm;
+    }
     string[] rest;
     for (size_t i = 0; i < args.length; i++)
     {
@@ -26,12 +67,6 @@ Launch parseLaunch(string[] args)
         {
             launch.versionOnly = true;
             continue;
-        }
-        if (a.length >= 13 && a[0 .. 13] == "-syntax-mode=")
-        {
-            launch.error = "plush: -syntax-mode takes the next word as its value (no '=')";
-            launch.repl_ = false;
-            return launch;
         }
         if (a == "-syntax-mode")
         {
@@ -80,12 +115,6 @@ Launch parseLaunch(string[] args)
     for (size_t i = 0; i < rest.length; i++)
     {
         auto a = rest[i];
-        if (a.length >= 6 && a[0 .. 6] == "-lang=")
-        {
-            launch.error = "plush: -lang takes the next word as its value (no '=')";
-            launch.repl_ = false;
-            return launch;
-        }
         if (a == "-lang")
         {
             if (sawLang)
@@ -112,13 +141,6 @@ Launch parseLaunch(string[] args)
             launch.outputLang = code;
             sawLang = true;
             continue;
-        }
-        if (a.length >= 2 && a[0] == '-' && a[1] == '-')
-        {
-            launch.error = "plush: '" ~ a
-                ~ "' uses a repeated dash, which is retired. Use a single dash. --help and --? still open help.";
-            launch.repl_ = false;
-            return launch;
         }
         if (a.length && a[0] == '-')
         {
@@ -156,8 +178,8 @@ unittest
     auto inter = parseLaunch(["-help/interact"]);
     assert(inter.help && inter.error.length == 0);
 
-    auto legacy = parseLaunch(["--help"]);
-    assert(legacy.help && legacy.error.length == 0);
+    auto dblHelp = parseLaunch(["--help"]);
+    assert(dblHelp.help && dblHelp.error.length == 0);
 
     auto shortHelp = parseLaunch(["-h"]);
     assert(shortHelp.help && shortHelp.error.length == 0);
@@ -176,10 +198,13 @@ unittest
     assert(lang.repl_ && lang.outputLang == "de" && !lang.help);
 
     auto eq = parseLaunch(["-syntax-mode=sos"]);
-    assert(eq.error.length);
+    assert(eq.repl_ && eq.syntaxMode == "sos" && !eq.error.length);
 
-    auto langEq = parseLaunch(["-lang=de"]);
-    assert(langEq.error.length);
+    auto langEq = parseLaunch(["--lang=de"]);
+    assert(!langEq.error.length && langEq.outputLang == "de");
+
+    auto modeEq = parseLaunch(["--syntax-mode=sos"]);
+    assert(modeEq.repl_ && modeEq.syntaxMode == "sos");
 
     auto old = parseLaunch(["-syntax-mode", "oso"]);
     assert(old.repl_ && old.syntaxMode == "sos" && old.syntaxWarning.length);
@@ -193,8 +218,17 @@ unittest
     auto bad = parseLaunch(["echo"]);
     assert(!bad.repl_ && bad.error.length);
 
-    auto retired = parseLaunch(["--version"]);
-    assert(!retired.help && retired.error.indexOf("retired") > 0);
+    auto dbl = parseLaunch(["--version"]);
+    assert(dbl.versionOnly && !dbl.error.length);
+
+    auto tripled = parseLaunch(["---version"]);
+    assert(!tripled.repl_ && tripled.error.indexOf("three or more dashes") > 0);
+
+    auto ended = parseLaunch(["--"]);
+    assert(ended.repl_ && !ended.error.length);
+
+    auto operand = parseLaunch(["--", "-version"]);
+    assert(!operand.repl_ && operand.error.length);
 
     auto slash = parseLaunch(["-h/i"]);
     assert(slash.help && slash.error.length);

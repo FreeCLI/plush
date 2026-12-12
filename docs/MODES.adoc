@@ -14,7 +14,7 @@ The line editor in this build is the `sos` path, and the word split is provision
 A switch and its value stay separate words, including a level (`-clean 2`, `-clean high`, `-verbose 0`).
 The program that declares the switch decides whether the next word is in its level set (`0` to `9`, `low`, `med`, `high`).
 A slash stays inside the word (`-video/codec`).
-On the shell's own command line a repeated dash is rejected, except `--help`, which opens help.
-A line that starts another program still passes `--` through, because that word belongs to the program.
+On the shell's own command line `--name` and `-name` are the same option, `--lang=de` carries a value, a bare `--` ends options, and three or more dashes are an error (NS-15).
+A line that starts another program passes `--` through, because that word belongs to the program.
 `-syntax-mode oso` still selects `sos` in 0.4.x and prints a notice. `-syntax-mode nu` and `-syntax-mode bash` print a notice and start that same editor.
 The input language command is documented in link:LANG.adoc[LANG.adoc].

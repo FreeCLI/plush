@@ -7,8 +7,8 @@ module plush.parser;
 /// A level switch's value stays a separate word (`-clean 2`, `-clean high`,
 /// `-clean Makefile`). The program that declares the switch decides whether
 /// the next word is a level. `/` stays inside the word (`-video/codec`).
-/// A repeated dash is not special here: the shell's own command line rejects
-/// it, except `--help` and `--?`, which open help. A child process still
+/// Dashes are not special here. On the shell's own command line `--name` is a
+/// long option and a bare `--` ends options (NS-15). A child process still
 /// receives the words the user typed.
 
 struct ParsedLine
