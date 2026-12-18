@@ -5,21 +5,18 @@ command "lang" {
     homepage "https://github.com/FreeCLI/plush"
     docs "https://github.com/FreeCLI/plush/blob/main/docs/LANG.adoc"
     issues "https://github.com/FreeCLI/plush/issues"
-
-    section "start" {
+    topic "start" {
         summary "Switch or list"
         content "With no arguments, lang prints the active code and the regions. A region name narrows to that region. A code switches. When the language itself is installed, the bare language selects it. When only regional packs are installed, lang asks you to pick one."
         example "Regions" "lang"
         example "One region" "lang africa"
         example "Switch" "lang es-MX"
     }
-
-    section "notation" {
+    topic "notation" {
         summary "Code notation"
         content "A code is accepted three ways, in any case. en-US : enus / en_us. The same shape is used for every regional code. A codeset or modifier (en_US.UTF-8) is rejected."
     }
-
-    section "compatibility" {
+    topic "compatibility" {
         summary "Shells where a spelling does not reach the program"
         content "Click the globe line where the terminal supports links. Otherwise type lang and a number from the last list. conhost uses that numbered list."
     }

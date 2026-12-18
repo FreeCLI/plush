@@ -54,17 +54,17 @@ Exactly one pack is active, chosen from the language subtag (`es-MX` uses `es`).
 English tokens always work.
 History stores the canonical tokens.
 
-Pack files are SDL. The format is provisional: `word "salir" token "exit"`.
+Pack files are KDL. The format is `word "salir" token="exit"`.
 
 == Where the choice is stored
 
 Not in this repository.
 The config folder is `plush`. Releases up to v0.2.1 (`open-shell`) used a folder named `open-shell`. On first start, if the `plush` config file does not exist and the old one does, the old file is copied to the new path once. The old file is not deleted.
 
-* Windows: `%APPDATA%\plush\config.sdl`
-* POSIX: `$XDG_CONFIG_HOME/plush/config.sdl`, or `~/.config/plush/config.sdl`
+* Windows: `%APPDATA%\plush\config.kdl`
+* POSIX: `$XDG_CONFIG_HOME/plush/config.kdl`, or `~/.config/plush/config.kdl`
 
-The key is `input-lang`. See link:../config/plush.example.sdl[config/plush.example.sdl].
+The key is `input-lang`. See link:../config/plush.example.kdl[config/plush.example.kdl].
 
 == Provisional
 

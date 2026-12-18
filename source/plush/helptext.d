@@ -3,8 +3,8 @@ module plush.helptext;
 /// Help rendering is prohelp. These strings are the schemas it reads.
 /// `interceptHelp` carries the exit status: a usage error is 2.
 
-enum shellHelpText = import("plush.sdl");
-enum langHelpText = import("lang.sdl");
+enum shellHelpText = import("plush.kdl");
+enum langHelpText = import("lang.kdl");
 
 int presentHelp(string[] args, string sdl, string label)
 {

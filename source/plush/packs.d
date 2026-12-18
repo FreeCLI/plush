@@ -2,7 +2,7 @@ module plush.packs;
 
 /// One input pack maps localized words to canonical English tokens.
 /// Words that are not in the pack pass through, so English always works.
-/// Provisional SDL: `pack "es" { word "salir" token "exit" }`.
+/// Input pack (KDL): `pack "es" { word "salir" token="exit" }`.
 
 struct Pack
 {
@@ -44,23 +44,29 @@ struct PackSet
 
 Pack parsePack(string src)
 {
-    import std.string : strip;
+    import kdl : parseKdl, KdlValueKind;
 
     Pack pack;
-    foreach (raw; src.splitLines())
+    auto doc = parseKdl(src);
+    foreach (ref node; doc.nodes)
     {
-        auto line = strip(raw);
-        if (line.length == 0 || (line.length >= 2 && line[0 .. 2] == "//"))
+        if (node.name != "pack")
             continue;
-        if (startsWithToken(line, "pack"))
+        if (node.arguments.length && node.arguments[0].kind == KdlValueKind.string_)
+            pack.id = node.arguments[0].asString;
+        foreach (ref child; node.children)
         {
-            pack.id = quotedAfter(line, "pack");
-            continue;
-        }
-        if (startsWithToken(line, "word"))
-        {
-            auto word = quotedAfter(line, "word");
-            auto token = quotedAfter(line, "token");
+            if (child.name != "word")
+                continue;
+            string word;
+            string token;
+            if (child.arguments.length && child.arguments[0].kind == KdlValueKind.string_)
+                word = child.arguments[0].asString;
+            if (auto tp = child.property("token"))
+            {
+                if (tp.value.kind == KdlValueKind.string_)
+                    token = tp.value.asString;
+            }
             if (word.length && token.length)
                 pack.toCanonical[word] = token;
         }
@@ -73,8 +79,8 @@ PackSet loadPacks()
     PackSet set_;
     auto en = parsePack(enPackText);
     auto es = parsePack(esPackText);
-    overlayFromExeDir(en, "en.sdl");
-    overlayFromExeDir(es, "es.sdl");
+    overlayFromExeDir(en, "en.kdl");
+    overlayFromExeDir(es, "es.kdl");
     if (en.id.length == 0)
         en.id = "en";
     if (es.id.length == 0)
@@ -111,49 +117,16 @@ private void overlayFromExeDir(ref Pack pack, string fileName)
     }
 }
 
-enum enPackText = import("en.sdl");
-enum esPackText = import("es.sdl");
-
-private string[] splitLines(string s) @safe pure
-{
-    import std.string : lineSplitter;
-
-    string[] rows;
-    foreach (line; lineSplitter(s))
-        rows ~= line;
-    return rows;
-}
-
-private bool startsWithToken(string line, string token) @safe pure
-{
-    import std.string : startsWith;
-
-    return line == token || line.startsWith(token ~ " ");
-}
-
-private string quotedAfter(string line, string key) @safe pure
-{
-    import std.string : indexOf;
-
-    auto at = line.indexOf(key);
-    if (at < 0)
-        return null;
-    auto q = line.indexOf('"', at + key.length);
-    if (q < 0)
-        return null;
-    auto end = line.indexOf('"', q + 1);
-    if (end < 0)
-        return null;
-    return line[q + 1 .. end];
-}
+enum enPackText = import("en.kdl");
+enum esPackText = import("es.kdl");
 
 unittest
 {
     auto es = parsePack(q{
 pack "es" {
-  word "idioma" token "lang"
-  word "salir" token "exit"
-  word "ayuda" token "help"
+  word "idioma" token="lang"
+  word "salir" token="exit"
+  word "ayuda" token="help"
 }
 });
     assert(es.id == "es");

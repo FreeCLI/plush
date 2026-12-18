@@ -1,8 +1,8 @@
 module plush.configstore;
 
 /// User config for the input language. This file is outside the repo.
-/// Windows: %APPDATA%\plush\config.sdl
-/// POSIX: $XDG_CONFIG_HOME/plush/config.sdl or ~/.config/plush/config.sdl
+/// Windows: %APPDATA%\plush\config.kdl
+/// POSIX: $XDG_CONFIG_HOME/plush/config.kdl or ~/.config/plush/config.kdl
 /// Provisional keys: `input-lang` only.
 
 struct UserConfig
@@ -16,7 +16,8 @@ struct UserConfig
         import std.path : buildPath;
 
         UserConfig c;
-        c.path = buildPath(configDir(), "config.sdl");
+        c.path = buildPath(configDir(), "config.kdl");
+        migrateLegacyConfig(buildPath(configDir(), "config.sdl"), c.path);
         migrateLegacyConfig(buildPath(legacyConfigDir(), "config.sdl"), c.path);
         if (exists(c.path))
         {
@@ -39,18 +40,19 @@ struct UserConfig
     }
 }
 
-UserConfig parseConfig(string src) @safe pure
+UserConfig parseConfig(string src)
 {
-    import std.string : strip;
+    import kdl : parseKdl, KdlValueKind;
 
     UserConfig c;
-    foreach (raw; src.splitLines())
+    auto doc = parseKdl(src);
+    foreach (ref node; doc.nodes)
     {
-        auto line = strip(raw);
-        if (line.length == 0 || (line.length >= 2 && line[0 .. 2] == "//"))
-            continue;
-        if (line.length >= 10 && line[0 .. 10] == "input-lang")
-            c.inputLang = quoted(line);
+        if (node.name == "input-lang" && node.arguments.length
+            && node.arguments[0].kind == KdlValueKind.string_)
+        {
+            c.inputLang = node.arguments[0].asString;
+        }
     }
     return c;
 }
@@ -138,32 +140,9 @@ string osLocaleName()
     }
 }
 
-private string[] splitLines(string s) @safe pure
-{
-    import std.string : lineSplitter;
-
-    string[] rows;
-    foreach (line; lineSplitter(s))
-        rows ~= line;
-    return rows;
-}
-
 version (Windows)
 {
     extern (Windows) int GetUserDefaultLocaleName(wchar* name, int cch);
-}
-
-private string quoted(string line) @safe pure
-{
-    import std.string : indexOf;
-
-    auto q = line.indexOf('"');
-    if (q < 0)
-        return null;
-    auto end = line.indexOf('"', q + 1);
-    if (end < 0)
-        return null;
-    return line[q + 1 .. end];
 }
 
 unittest
@@ -190,7 +169,7 @@ unittest
             rmdirRecurse(root);
     }
     auto oldPath = buildPath(root, "open-shell", "config.sdl");
-    auto newPath = buildPath(root, "plush", "config.sdl");
+    auto newPath = buildPath(root, "plush", "config.kdl");
 
     // No old file: nothing happens.
     assert(!migrateLegacyConfig(oldPath, newPath));

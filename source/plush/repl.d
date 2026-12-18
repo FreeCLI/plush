@@ -245,7 +245,7 @@ private void runLang(ref Session s, string[] args, LineEditor* ed)
     auto full = ["lang"] ~ args;
     if (classifyHelpArgs(full).matched)
     {
-        presentSessionHelp(full, langHelpText, "lang.sdl", ed);
+        presentSessionHelp(full, langHelpText, "lang.kdl", ed);
         return;
     }
     auto plan = planLang(args, s.cat, s.menu);
@@ -314,7 +314,7 @@ private void runHelpWords(ref Session s, string[] words, LineEditor* ed)
         }
         if (cls.path.length > 1)
             args ~= cls.path[1 .. $];
-        presentSessionHelp(["lang"] ~ args, langHelpText, "lang.sdl", ed);
+        presentSessionHelp(["lang"] ~ args, langHelpText, "lang.kdl", ed);
         return;
     }
     auto shellArgs = ["plush"] ~ words;
@@ -323,7 +323,7 @@ private void runHelpWords(ref Session s, string[] words, LineEditor* ed)
         shellArgs ~= "-lang";
         shellArgs ~= s.outputLang;
     }
-    presentSessionHelp(shellArgs, shellHelpText, "plush.sdl", ed);
+    presentSessionHelp(shellArgs, shellHelpText, "plush.kdl", ed);
 }
 
 private void presentSessionHelp(string[] args, string sdl, string label, LineEditor* ed)

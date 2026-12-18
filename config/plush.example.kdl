@@ -1,0 +1,4 @@
+// Provisional user config. The shell writes the real file outside this repo.
+// Windows: %APPDATA%\plush\config.kdl
+// POSIX: $XDG_CONFIG_HOME/plush/config.kdl or ~/.config/plush/config.kdl
+input-lang "en"

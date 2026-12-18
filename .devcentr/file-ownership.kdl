@@ -1,45 +1,45 @@
-catalog "file-ownership" version "1" {
+catalog "file-ownership" version="1" {
     owner "FreeCLI/plush" {
         repository "https://github.com/FreeCLI/plush"
         icon "assets/plush.ico"
-        file "help/plush.sdl" {
-            scope sole
+        file "help/plush.kdl" {
+            scope "sole"
             role "Help text for the plush command."
         }
-        file "help/lang.sdl" {
-            scope sole
+        file "help/lang.kdl" {
+            scope "sole"
             role "Help text for the lang command."
         }
-        file "packs/en.sdl" {
-            scope sole
+        file "packs/en.kdl" {
+            scope "sole"
             role "Identity input pack for English tokens."
         }
-        file "packs/es.sdl" {
-            scope sole
+        file "packs/es.kdl" {
+            scope "sole"
             role "Example Spanish input pack."
         }
-        file "config/plush.example.sdl" {
-            scope sole
+        file "config/plush.example.kdl" {
+            scope "sole"
             role "Example of the user config the shell writes outside the repo."
         }
         file "packaging/windows-terminal/plush.json" {
-            scope sole
+            scope "sole"
             role "Windows Terminal profile fragment for Plus Shell. Its icon file is a copy of assets/plush.ico, kept in sync by tools/sync-fragment-icon.ps1."
         }
         file "tools/install-windows-terminal-fragment.ps1" {
-            scope sole
+            scope "sole"
             role "Installs the Windows Terminal fragment and its icon."
         }
         file "tools/sync-fragment-icon.ps1" {
-            scope sole
+            scope "sole"
             role "Copies assets/plush.ico beside the Terminal fragment."
         }
         file "packaging/plush.shim.kdl" {
-            scope sole
+            scope "sole"
             role "Shim manifest template for the plush command."
         }
         file "packaging/osh.shim.kdl" {
-            scope sole
+            scope "sole"
             role "Shim manifest template for the osh alias."
         }
     }
