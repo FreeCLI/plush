@@ -1,4 +1,5 @@
 command "lang" {
+    bare "acts"
     title "Input language"
     summary "Switch the shell input language."
     description "One input language is active. English command names always work. History and saved text store the English names. Alias: L. -lang is the output language, not this command."

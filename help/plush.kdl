@@ -1,4 +1,5 @@
 command "plush" {
+    bare "acts"
     title "Plus Shell"
     summary "Start the shell."
     description "A bare invocation starts the line editor. -help prints this text and does not start the shell."
