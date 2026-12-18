@@ -1,6 +1,8 @@
 = Changelog
 :toclevels: 3
 
+See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Changelog^].
+
 == Unreleased
 
 === GNU-style long options on the shell's command line
