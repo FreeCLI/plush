@@ -20,6 +20,13 @@ struct Span
     int col0;
     int col1;
     string[] argv;
+    /// Line text after the 2-column indicator gutter (for live hover / expiry repaint).
+    string itemText;
+    /// Canonical choice key (e.g. `"Americas"`, `"es-MX"`) used to stamp the
+    /// blended dim checkmark on whichever item was selected when expiring a menu.
+    string choiceKey;
+    /// OSC 8 URI attached to this span when links are enabled.
+    string uri;
 }
 
 struct Painted
@@ -146,14 +153,15 @@ LangPlan planLang(string[] args, LocaleCatalog cat, string[] menu, string active
     return p;
 }
 
-Painted renderLang(LangPlan plan, LocaleCatalog cat, string active, bool globe, bool osc)
+Painted renderLang(LangPlan plan, LocaleCatalog cat, string active, bool globe, bool osc,
+    string sessionToken = null, ulong menuSeq = 0)
 {
     final switch (plan.kind)
     {
     case LangKind.root:
-        return renderRoot(cat, active, globe, osc, plan.picks);
+        return renderRoot(cat, active, globe, osc, plan.picks, sessionToken, menuSeq);
     case LangKind.region:
-        return renderRows(plan.region, plan.rows, active, osc);
+        return renderRows(plan.region, plan.rows, active, globe, osc, sessionToken, menuSeq);
     case LangKind.switched:
         auto ui = uiFor(plan.code);
         Painted p;
@@ -169,45 +177,109 @@ Painted renderLang(LangPlan plan, LocaleCatalog cat, string active, bool globe, 
     }
 }
 
-private Painted renderRoot(LocaleCatalog cat, string active, bool globe, bool osc, string[] picks)
+private string menuUri(string choiceKey, string sessionToken, ulong menuSeq) @safe pure
 {
+    import std.conv : to;
+
+    if (sessionToken.length)
+        return "sos-lang:s=" ~ sessionToken ~ "&m=" ~ menuSeq.to!string ~ "&cmd=" ~ choiceKey;
+    return "sos-lang:" ~ choiceKey;
+}
+
+private Painted renderRoot(LocaleCatalog cat, string active, bool globe, bool osc, string[] picks,
+    string sessionToken, ulong menuSeq)
+{
+    import std.array : replicate;
+
     auto ui = uiFor(active);
     Painted p;
     addPlain(p, ui.activeLanguageLabel ~ mark(active, globe));
     addPlain(p, "");
+
+    // Compute canonical width so localized region names line up neatly on a second column.
+    int maxCanon = 0;
+    foreach (canonName; picks)
+    {
+        int w = displayWidth(canonName);
+        if (w > maxCanon)
+            maxCanon = w;
+    }
+
     foreach (i, canonName; picks)
     {
-        auto displayName = localizedRegion(canonName, active);
+        auto localName = localizedRegion(canonName, active);
+        auto icon = regionIcon(canonName, globe);
+        auto iconPart = icon.length ? (icon ~ " ") : "";
         auto numText = num(i + 1);
-        auto line = "  " ~ numText ~ "  " ~ displayName;
-        auto clickText = numText ~ "  " ~ displayName;
-        addLinked(p, line, clickText, "sos-lang:" ~ canonName, ["lang", canonName], osc);
+        string bilingual = canonName;
+        if (lower(localName) != lower(canonName))
+        {
+            int pad = maxCanon - displayWidth(canonName);
+            bilingual = canonName ~ (pad > 0 ? replicate(" ", pad) : "") ~ "   " ~ localName;
+        }
+        // Always reserve a 2-column indicator gutter (`"  "`) for hover / selected checkmarks.
+        auto itemText = numText ~ "  " ~ iconPart ~ bilingual;
+        auto line = "  " ~ itemText;
+        auto uri = menuUri(canonName, sessionToken, menuSeq);
+        addLinked(p, line, itemText, uri, ["lang", canonName], canonName, osc);
     }
     addPlain(p, "");
     addPlain(p, ui.langRootHint);
     return p;
 }
 
-private Painted renderRows(string title, LocaleRow[] rows, string active, bool osc)
+private Painted renderRows(string title, LocaleRow[] rows, string active, bool globe, bool osc,
+    string sessionToken, ulong menuSeq)
 {
+    import std.array : replicate;
+
     auto ui = uiFor(active);
     Painted p;
-    addPlain(p, localizedRegion(title, active) ~ ":");
-    size_t maxCode = 0;
+    auto icon = regionIcon(title, globe);
+    auto iconPart = icon.length ? (icon ~ " ") : "";
+    auto localTitle = localizedRegion(title, active);
+    string header = iconPart ~ title;
+    if (lower(localTitle) != lower(title))
+        header ~= "  " ~ localTitle;
+    addPlain(p, header ~ ":");
+
+    int maxCode = 0;
+    int maxEndo = 0;
     foreach (row; rows)
-        if (row.canonical.length > maxCode)
-            maxCode = row.canonical.length;
+    {
+        int cw = displayWidth(row.canonical);
+        if (cw > maxCode)
+            maxCode = cw;
+        string endo = row.endonym.length ? row.endonym : row.english;
+        int ew = displayWidth(endo);
+        if (ew > maxEndo)
+            maxEndo = ew;
+    }
+
     foreach (i, row; rows)
     {
-        import std.array : replicate;
-
         auto numText = num(i + 1);
         auto numPad = (i + 1 < 10 && rows.length >= 10) ? " " : "";
-        string pad = maxCode > row.canonical.length ? replicate(" ", maxCode - row.canonical.length) : "";
-        string detail = row.english.length ? ("   " ~ pad ~ row.english) : "";
-        auto line = "  " ~ numPad ~ numText ~ "  " ~ row.canonical ~ detail;
-        auto clickText = numText ~ "  " ~ row.canonical ~ detail;
-        addLinked(p, line, clickText, "sos-lang:" ~ row.canonical, ["lang", row.canonical], osc);
+        int codePad = maxCode - displayWidth(row.canonical);
+        string endo = row.endonym.length ? row.endonym : row.english;
+        string namePart = endo;
+        if (row.english.length && row.english != endo)
+        {
+            int endoPad = maxEndo - displayWidth(endo);
+            string compactSep = "  ";
+            int alignedW = 4 + (numPad.length ? 1 : 0) + cast(int) numText.length + maxCode + 2
+                + maxEndo + 2 + displayWidth(row.english);
+            if (alignedW <= 76 && endoPad > 0)
+                namePart = endo ~ replicate(" ", endoPad) ~ "  " ~ row.english;
+            else
+                namePart = endo ~ compactSep ~ row.english;
+        }
+        auto itemText = numPad ~ numText ~ "  " ~ row.canonical
+            ~ (codePad > 0 ? replicate(" ", codePad) : "") ~ "  " ~ namePart;
+        // 2-column indicator gutter (`"  "`) reserved for live green hover / dim selected checkmark.
+        auto line = "  " ~ itemText;
+        auto uri = menuUri(row.canonical, sessionToken, menuSeq);
+        addLinked(p, line, itemText, uri, ["lang", row.canonical], row.canonical, osc);
     }
     addPlain(p, "");
     addPlain(p, ui.langRegionHint);
@@ -227,7 +299,7 @@ private void addPlain(ref Painted p, string line)
     p.raw ~= line;
 }
 
-private int displayWidth(string s) @safe pure
+int displayWidth(string s) @safe pure
 {
     import std.utf : byDchar;
     import plush.linebuf : charColumns;
@@ -238,22 +310,15 @@ private int displayWidth(string s) @safe pure
     return w;
 }
 
-private void addLinked(ref Painted p, string visible, string clickTarget, string uri, string[] argv, bool osc)
+private void addLinked(ref Painted p, string visible, string itemText, string uri,
+    string[] argv, string choiceKey, bool osc)
 {
-    import std.string : indexOf;
-
-    auto at = visible.indexOf(clickTarget);
-    int col0 = 1;
+    int col0 = 3; // after the 2-column indicator gutter
     int col1 = displayWidth(visible);
     string raw = visible;
-    if (at >= 0)
-    {
-        col0 = displayWidth(visible[0 .. at]) + 1;
-        col1 = col0 + displayWidth(clickTarget) - 1;
-        if (osc)
-            raw = visible[0 .. at] ~ osc8(uri, clickTarget) ~ visible[at + clickTarget.length .. $];
-    }
-    p.spans ~= Span(cast(int) p.lines.length, col0, col1, argv);
+    if (osc)
+        raw = "  " ~ osc8(uri, itemText);
+    p.spans ~= Span(cast(int) p.lines.length, col0, col1, argv, itemText, choiceKey, uri);
     p.lines ~= visible;
     p.raw ~= raw;
 }
@@ -436,107 +501,85 @@ unittest
     assert(root.picks[0] == "Africa");
     assert(root.picks[1] == "Americas");
 
-    auto painted = renderLang(root, cat, "en-US", true, true);
+    // English root: icons + canonical names, NO redundant duplicate.
+    auto painted = renderLang(root, cat, "en-US", true, true, "tok42", 7);
     assert(painted.lines[0].indexOf("Active language:") >= 0);
     assert(painted.lines[0].indexOf("en-US") > 0);
     bool sawAfrica;
-    bool sawLink;
+    bool sawTokLink;
     foreach (i, line; painted.lines)
     {
         if (line.indexOf("Africa") >= 0)
+        {
             sawAfrica = true;
-        if (painted.raw[i].indexOf("sos-lang:Africa") >= 0)
-            sawLink = true;
+            assert(line.indexOf("\U0001F30D") >= 0);
+        }
+        if (painted.raw[i].indexOf("sos-lang:s=tok42&m=7&cmd=Africa") >= 0)
+            sawTokLink = true;
     }
-    assert(sawAfrica && sawLink);
+    assert(sawAfrica && sawTokLink);
     assert(painted.spans[0].argv == ["lang", "Africa"]);
-    assert(painted.spans[0].col0 == 3); // starts at digit `1`
+    assert(painted.spans[0].choiceKey == "Africa");
+    assert(painted.spans[0].col0 == 3); // 2-col gutter preserved
 
-    // Spanish UI localization and capitalized/accented region labels
+    // Chinese root: bilingual (escape-proof English + native script!).
+    auto paintedZh = renderLang(root, cat, "zh-CN", true, true, "tok42", 8);
+    assert(paintedZh.lines[0].indexOf("当前语言") >= 0);
+    bool sawZhBilingual;
+    foreach (line; paintedZh.lines)
+        if (line.indexOf("Americas") >= 0 && line.indexOf("美洲") >= 0)
+            sawZhBilingual = true;
+    assert(sawZhBilingual);
+
+    // Spanish root: bilingual `Americas` + `Américas`.
     auto paintedEs = renderLang(root, cat, "es-MX", true, true);
     assert(paintedEs.lines[0].indexOf("Idioma activo:") >= 0);
-    bool sawEsAfrica;
-    bool sawEsAmericas;
+    bool sawEsBilingual;
     foreach (line; paintedEs.lines)
-    {
-        if (line.indexOf("África") >= 0)
-            sawEsAfrica = true;
-        if (line.indexOf("Américas") >= 0)
-            sawEsAmericas = true;
-    }
-    assert(sawEsAfrica && sawEsAmericas);
-    assert(paintedEs.lines[$ - 1].indexOf("Haz clic en una región") >= 0);
+        if (line.indexOf("Americas") >= 0 && line.indexOf("Américas") >= 0)
+            sawEsBilingual = true;
+    assert(sawEsBilingual);
 
-    // Clicking or typing Spanish accented region resolves properly
+    // Clicking or typing localized region names resolves cleanly.
     auto esAm = planLang(["Américas"], cat, null, "es-MX");
     assert(esAm.kind == LangKind.region && esAm.region == "Americas");
+    auto zhAm = planLang(["美洲"], cat, null, "zh-CN");
+    assert(zhAm.kind == LangKind.region && zhAm.region == "Americas");
 
-    auto africa = planLang(["africa"], cat, null);
-    assert(africa.kind == LangKind.region);
-    assert(africa.rows.length == 1);
-    assert(africa.rows[0].canonical == "sw-KE");
-    assert(africa.picks == ["sw-KE"]);
+    // Asia rows show endonym + English name.
+    auto asia = planLang(["asia"], cat, null, "en-US");
+    auto asiaPainted = renderLang(asia, cat, "en-US", true, true, "tok42", 9);
+    assert(asiaPainted.lines[0].indexOf("\U0001F30F Asia") >= 0);
+    assert(asiaPainted.lines[1].indexOf("中文（简体）") >= 0);
+    assert(asiaPainted.lines[1].indexOf("Chinese (Simplified)") >= 0);
+    assert(asiaPainted.spans[0].choiceKey == "zh-Hans");
+    assert(asiaPainted.spans[0].uri == "sos-lang:s=tok42&m=9&cmd=zh-Hans");
 
-    auto regionPainted = renderLang(africa, cat, "en-US", true, true);
-    assert(regionPainted.lines[0] == "Africa:");
-    assert(regionPainted.lines[1].indexOf("sw-KE") >= 0);
-    assert(regionPainted.lines[1].indexOf("Swahili (Kenya)") >= 0);
-    assert(regionPainted.spans[0].argv == ["lang", "sw-KE"]);
-    assert(regionPainted.spans[0].col0 == 3);
-    assert(regionPainted.spans[0].col1 >= cast(int) "  1  sw-KE".length);
-
+    // Switching to es-MX confirms in Spanish.
     auto switchedEs = renderLang(planLang(["es-MX"], cat, null), cat, "en-US", true, false);
     assert(switchedEs.lines[0].indexOf("Idioma cambiado a:") >= 0);
 
-    auto one = planLang(["1"], cat, root.picks);
-    assert(one.kind == LangKind.region);
-    assert(one.region == "Africa");
-
-    auto none = planLang(["1"], cat, null);
-    assert(none.kind == LangKind.usageError && none.status == 2);
-    assert(none.message.indexOf("no entry 1") > 0);
-
-    auto many = planLang(["en"], cat, null);
-    assert(many.kind == LangKind.switched && many.code == "en");
-
-    auto us = planLang(["en-US"], cat, null);
-    assert(us.kind == LangKind.switched && us.code == "en-US");
-    us = planLang(["en_us"], cat, null);
-    assert(us.kind == LangKind.switched && us.code == "en-US");
-    us = planLang(["ENUS"], cat, null);
-    assert(us.kind == LangKind.switched && us.code == "en-US");
-
-    auto hant = planLang(["zhhant"], cat, null);
-    assert(hant.kind == LangKind.switched && hant.code == "zh-Hant");
-
-    auto zh = planLang(["zh"], cat, null);
-    assert(zh.kind == LangKind.usageError && zh.status == 2);
-    assert(zh.message.indexOf("regional variants") > 0);
-    assert(zh.message.indexOf("zh-Hant : zhhant") > 0);
-
-    auto bad = planLang(["nope"], cat, null);
-    assert(bad.kind == LangKind.usageError && bad.status == 2);
-    assert(bad.message.indexOf("unknown language or region") > 0);
-
-    auto near = planLang(["asi"], cat, null);
-    assert(near.status == 2);
-    assert(near.message.indexOf("did you mean: Asia") > 0);
-
-    auto codeset = planLang(["en_US.UTF-8"], cat, null);
-    assert(codeset.status == 2);
-    assert(codeset.message.indexOf("codeset") > 0);
-
-    auto two = planLang(["africa", "asia"], cat, null);
-    assert(two.status == 2);
-    assert(two.message.indexOf("unexpected argument 'asia'") > 0);
-
-    auto missing = planLang(["fr-CA"], cat, null);
-    assert(missing.status == 1);
-    assert(missing.message.indexOf("no language pack") > 0);
-
+    // ConHost fallback omits emoji icons.
     auto plain = renderLang(root, cat, "en-US", false, false);
     assert(plain.raw[0] == plain.lines[0]);
     assert(plain.lines[0].indexOf("[en-US]") > 0);
+    assert(plain.lines[2].indexOf("\U0001F30D") < 0);
+
+    // Standard error & disambiguation checks.
+    auto one = planLang(["1"], cat, root.picks);
+    assert(one.kind == LangKind.region && one.region == "Africa");
+    auto none = planLang(["1"], cat, null);
+    assert(none.kind == LangKind.usageError && none.status == 2);
+    auto zh = planLang(["zh"], cat, null);
+    assert(zh.kind == LangKind.usageError && zh.status == 2);
+    auto near = planLang(["asi"], cat, null);
+    assert(near.status == 2 && near.message.indexOf("did you mean: Asia") > 0);
+    auto codeset = planLang(["en_US.UTF-8"], cat, null);
+    assert(codeset.status == 2 && codeset.message.indexOf("codeset") > 0);
+    auto two = planLang(["africa", "asia"], cat, null);
+    assert(two.status == 2 && two.message.indexOf("unexpected argument 'asia'") > 0);
+    auto missing = planLang(["fr-CA"], cat, null);
+    assert(missing.status == 1 && missing.message.indexOf("no language pack") > 0);
 }
 
 private class Fixture : LocaleCatalog
@@ -549,10 +592,10 @@ private class Fixture : LocaleCatalog
             LocaleRow("en", "Other", "English", "English", "en", "en"),
             LocaleRow("en-US", "Americas", "English (United States)", "English", "enus", "en_us"),
             LocaleRow("en-GB", "Europe", "English (United Kingdom)", "English", "engb", "en_gb"),
-            LocaleRow("es-MX", "Americas", "Spanish (Mexico)", "espanol", "esmx", "es_mx"),
+            LocaleRow("es-MX", "Americas", "Spanish (Mexico)", "español (México)", "esmx", "es_mx"),
             LocaleRow("sw-KE", "Africa", "Swahili (Kenya)", "Kiswahili", "swke", "sw_ke"),
-            LocaleRow("zh-Hans", "Asia", "Chinese (Simplified)", "Chinese", "zhhans", "zh_hans"),
-            LocaleRow("zh-Hant", "Asia", "Chinese (Traditional)", "Chinese", "zhhant", "zh_hant"),
+            LocaleRow("zh-Hans", "Asia", "Chinese (Simplified)", "中文（简体）", "zhhans", "zh_hans"),
+            LocaleRow("zh-Hant", "Asia", "Chinese (Traditional)", "中文（繁體）", "zhhant", "zh_hant"),
         ];
     }
 

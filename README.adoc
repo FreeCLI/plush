@@ -1,5 +1,5 @@
-= Plus Shell (`plush`)
-:description: Plus Shell, the FreeCLI reference shell (D). Default syntax mode sos. nu and bash are compatibility modes.
+= Plush Shell (`plush`)
+:description: Plush Shell, the FreeCLI reference UI shell (D). Default syntax mode sos. nu and bash are compatibility modes.
 
 link:https://docs.freecli.org/shell-architecture/plush/[Architecture spec]
 link:https://github.com/FreeCLI/shell-architecture[shell-architecture]
@@ -56,7 +56,7 @@ See link:docs/LANG.adoc[docs/LANG.adoc].
 
 == Icon
 
-* link:assets/plush.svg[assets/plush.svg] is the tiled mark (Plus Shell).
+* link:assets/plush.svg[assets/plush.svg] is the tiled mark (Plush Shell).
 * link:assets/plush.ico[assets/plush.ico] is embedded in the Windows executable.
 * PNG sizes are under link:assets/png/[assets/png/].
 * Isolated drawings are under link:assets/icons/[assets/icons/].

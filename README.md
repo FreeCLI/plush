@@ -1,8 +1,8 @@
-# Plus Shell (`plush`)
+# Plush Shell (`plush`)
 
-Plus Shell is the FreeCLI reference shell, written in D. The default syntax mode is `sos` (the Standard Shell input language). `nu` and `bash` are compatibility modes and are not implemented in this build.
+Plush Shell is the FreeCLI reference UI shell, written in D. The default syntax mode is `sos` (the Standard Shell input language). `nu` and `bash` are compatibility modes and are not implemented in this build.
 
-Architecture: [Plus Shell](https://docs.freecli.org/shell-architecture/plush/)
+Architecture: [Plush Shell](https://docs.freecli.org/shell-architecture/plush/)
 
 Repository: [FreeCLI/plush](https://github.com/FreeCLI/plush)
 
@@ -32,7 +32,7 @@ The choice is saved under the user config directory (`%APPDATA%\plush\config.sdl
 
 ## Icon
 
-`assets/plush.svg` is the mark (Plus Shell). The Windows executable embeds `assets/plush.ico`. The Windows Terminal fragment at `packaging/windows-terminal/plush.json` uses `plush.ico` beside the JSON. `assets/plush.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it there. `tools/install-windows-terminal-fragment.ps1` installs both files into `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\FreeCLI\` (v0.3.1 fixes a bug that could exit before that copy). The script also removes an old `Fragments\OpenShellOrg\` copy left by releases through v0.2.1.
+`assets/plush.svg` is the mark (Plush Shell). The Windows executable embeds `assets/plush.ico`. The Windows Terminal fragment at `packaging/windows-terminal/plush.json` uses `plush.ico` beside the JSON. `assets/plush.ico` is the source of truth; `tools/sync-fragment-icon.ps1` copies it there. `tools/install-windows-terminal-fragment.ps1` installs both files into `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\FreeCLI\` (v0.3.1 fixes a bug that could exit before that copy). The script also removes an old `Fragments\OpenShellOrg\` copy left by releases through v0.2.1.
 
 ## License
 

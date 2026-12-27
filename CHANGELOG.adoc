@@ -5,6 +5,16 @@ See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Chang
 
 == Unreleased
 
+=== Plush Shell rebrand, 60-language UI, bilingual regions, live hover checkmarks & expired menu state
+
+* Rebrands display copy from *Plus Shell* to *Plush Shell* (the FreeCLI UI shell) across the welcome banner, `dub.sdl`, `help/plush.kdl`, Windows Terminal fragment, config comments, and docs (command stays `plush`).
+* Fixes clicking the newly set `🌐 <lang>` prompt preamble so it always reopens `lang`: reads viewport row directly from Win32 `GetConsoleScreenBufferInfo` (zero stdin race with mouse-release reports) and keeps POSIX CPR parsing intact until timeout.
+* Embeds session/sequence tokens in OSC 8 links (`sos-lang:s=<token>&m=<seq>`), dims expired prompt preambles and previous menus in place (removing OSC 8 links), and stamps a blended dim `✓` on whichever option was selected.
+* Adds scoped SGR hover tracking (`DECSET 1003` enabled only while a menu is open) displaying a live bold green `✓` in a reserved 2-column gutter, disabled immediately on selection, moving on, or scrolling.
+* Expands UI localization to 60 language/script buckets covering 100% of all 163 shipped tags in `langcodes` (`zh-Hans`/`zh-Hant`, `sr-Latn`/`sr-Cyrl`, `pa-Guru`/`pa-Arab`, and `nb`/`nn` split; regional dialects share their primary language).
+* Makes region menus escape-proof and cross-script friendly: non-flag globe icons (`🌍`/`🌎`/`🌏`/`🌐`, omitted on ConHost), bilingual rows (`Americas   美洲`), and `code + endonym + English name` inside region language lists.
+* Upgrades `charColumns` for East Asian Wide/CJK/Hangul/emoji (`2`) and combining marks (`0`).
+
 === Welcome banner, OS locale polling, Spanish UI, clickable menus, and scroll fix
 
 * Prints a concise welcome banner on interactive launch (shell name, version, and quick hint for `help`, `lang`, and `exit`).

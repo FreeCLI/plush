@@ -103,7 +103,28 @@ int charColumns(dchar c) @safe pure nothrow
 {
     if (c == '\t')
         return 1;
-    if (c > 0xFFFF)
+    // Zero-width combining marks, ZWJ, and variation selectors.
+    if (c == 0x200D
+        || (c >= 0xFE00 && c <= 0xFE0F)
+        || (c >= 0x0300 && c <= 0x036F)
+        || (c >= 0x0610 && c <= 0x061A)
+        || (c >= 0x064B && c <= 0x065F)
+        || (c >= 0x0901 && c <= 0x0903)
+        || (c >= 0x093C && c <= 0x094D)
+        || c == 0x0E31
+        || (c >= 0x0E34 && c <= 0x0E3A)
+        || (c >= 0x0E47 && c <= 0x0E4E))
+        return 0;
+    // East Asian Wide, CJK, Hangul, fullwidth forms, and emoji blocks.
+    if ((c >= 0x1100 && c <= 0x115F)
+        || (c >= 0x2E80 && c <= 0xA4CF)
+        || (c >= 0xAC00 && c <= 0xD7A3)
+        || (c >= 0xF900 && c <= 0xFAFF)
+        || (c >= 0xFE30 && c <= 0xFE4F)
+        || (c >= 0xFF00 && c <= 0xFF60)
+        || (c >= 0xFFE0 && c <= 0xFFE6)
+        || (c >= 0x1F300 && c <= 0x1FAFF)
+        || (c >= 0x20000 && c <= 0x3FFFD))
         return 2;
     return 1;
 }
@@ -222,4 +243,9 @@ unittest
     assert(buf.text == "two");
     assert(h.down(buf));
     assert(buf.text == "dra");
+
+    assert(charColumns('a') == 1);
+    assert(charColumns('中') == 2);
+    assert(charColumns('\U0001F30D') == 2);
+    assert(charColumns(0x0301) == 0);
 }

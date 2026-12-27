@@ -59,7 +59,7 @@ UserConfig parseConfig(string src)
 
 string serializeConfig(string inputLang) @safe pure
 {
-    return "// Plus Shell user config. Provisional.\ninput-lang \"" ~ inputLang ~ "\"\n";
+    return "// Plush Shell user config. Provisional.\ninput-lang \"" ~ inputLang ~ "\"\n";
 }
 
 string configDir()

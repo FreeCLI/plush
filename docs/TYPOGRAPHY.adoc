@@ -1,6 +1,6 @@
 = Typography
 
-Plus Shell ships **Consolas** as the curated default terminal/cell monospace (`font.monospace`).
+Plush Shell ships **Consolas** as the curated default terminal/cell monospace (`font.monospace`).
 
 * Rationale and fallback stack: link:https://docs.freecli.org/shell-architecture/typography.html[shell-architecture typography]
 * Placeholder config: link:../config/theme.example.kdl[config/theme.example.kdl]

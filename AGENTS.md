@@ -1,4 +1,4 @@
-# Agent notes — Plus Shell (`plush`)
+# Agent notes — Plush Shell (`plush`)
 
 - Architecture: https://docs.freecli.org/shell-architecture/plush/
 - Typography: curated default cell font **Consolas** — https://docs.freecli.org/shell-architecture/typography.html (override allowed; do not bundle font files)

@@ -20,6 +20,7 @@ enum KeyKind
     ctrlC,
     ctrlD,
     click,
+    hover,
     wheelUp,
     wheelDown,
     /// CPR answer: `\e[<row>;<col>R`
@@ -195,6 +196,12 @@ Key parseCsi(string body, char fin) @safe pure
                     return Key((button & 1) == 0 ? KeyKind.wheelUp : KeyKind.wheelDown, 0, row, col, true);
                 return Key(KeyKind.unknown);
             }
+            if ((button & 32) != 0)
+            {
+                if (fin == 'M')
+                    return Key(KeyKind.hover, 0, row, col, false);
+                return Key(KeyKind.unknown);
+            }
             if (button >= 32)
                 return Key(KeyKind.unknown);
             if ((button & 3) != 0)
@@ -368,6 +375,11 @@ unittest
     keys = d.feed(cast(const(ubyte)[]) "\x1b[<65;10;5M");
     assert(keys.length == 1 && keys[0].kind == KeyKind.wheelDown);
     assert(keys[0].col == 10 && keys[0].row == 5);
+
+    d = KeyDecoder.init;
+    keys = d.feed(cast(const(ubyte)[]) "\x1b[<35;8;4M");
+    assert(keys.length == 1 && keys[0].kind == KeyKind.hover);
+    assert(keys[0].col == 8 && keys[0].row == 4);
 
     d = KeyDecoder.init;
     keys = d.feed(cast(const(ubyte)[]) "\x1b[9;1R");

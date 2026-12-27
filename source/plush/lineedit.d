@@ -6,8 +6,9 @@ import plush.preamble;
 
 /// Raw line editor. Windows uses the console API with VT processing.
 /// POSIX uses termios. Mouse clicks are SGR (DECSET 1000 + 1006).
-/// Wheel events release mouse tracking immediately so native terminal
-/// scrollback and text selection keep working smoothly.
+/// Hover motion tracking (DECSET 1003) is enabled ONLY while an interactive
+/// menu is open, and wheel events release ALL mouse capture immediately so
+/// native terminal scrollback and text selection keep working smoothly.
 
 struct LineEditor
 {
@@ -22,6 +23,7 @@ struct LineEditor
     bool active;
     bool mouseEnabled = true;
     bool mouseActive = false;
+    bool hoverActive = false;
 
     version (Windows)
     {
@@ -74,8 +76,9 @@ struct LineEditor
             return;
         import std.stdio : stdout;
 
-        stdout.write("\x1b[?1000l\x1b[?1006l");
+        stdout.write("\x1b[?1003l\x1b[?1000l\x1b[?1006l");
         stdout.flush();
+        hoverActive = false;
         mouseActive = false;
         version (Windows)
             stopWindows();
@@ -97,13 +100,38 @@ struct LineEditor
 
     void disableMouse()
     {
-        if (!mouseActive)
+        if (!mouseActive && !hoverActive)
             return;
         import std.stdio : stdout;
 
-        stdout.write("\x1b[?1000l\x1b[?1006l");
+        stdout.write("\x1b[?1003l\x1b[?1000l\x1b[?1006l");
         stdout.flush();
+        hoverActive = false;
         mouseActive = false;
+    }
+
+    /// Enable or disable SGR hover motion reporting (DECSET 1003).
+    /// Scoped strictly to open interactive menus so normal shell idle stays quiet.
+    void setHoverTracking(bool on)
+    {
+        if (!active)
+            return;
+        if (on && mouseEnabled && mouseActive && !hoverActive)
+        {
+            import std.stdio : stdout;
+
+            stdout.write("\x1b[?1003h");
+            stdout.flush();
+            hoverActive = true;
+        }
+        else if (!on && hoverActive)
+        {
+            import std.stdio : stdout;
+
+            stdout.write("\x1b[?1003l");
+            stdout.flush();
+            hoverActive = false;
+        }
     }
 
     /// Scroll the Windows console viewport natively when backed by a scrollback
@@ -167,6 +195,46 @@ struct LineEditor
         }
     }
 
+    int consoleHeight()
+    {
+        version (Windows)
+        {
+            if (hout)
+            {
+                WinCsbi csbi;
+                if (GetConsoleScreenBufferInfo(hout, &csbi))
+                {
+                    int h = cast(int)(csbi.srWindow.Bottom - csbi.srWindow.Top + 1);
+                    if (h > 0)
+                        return h;
+                }
+            }
+            return 24;
+        }
+        else
+        {
+            import core.sys.posix.sys.ioctl : ioctl, TIOCGWINSZ, winsize;
+            import core.sys.posix.unistd : STDOUT_FILENO;
+
+            winsize ws;
+            if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0)
+                return cast(int) ws.ws_row;
+            return 24;
+        }
+    }
+
+    /// Safely repaint a single visible viewport row without disturbing the cursor.
+    /// No-op if `row` is scrolled outside `[1, consoleHeight()]`.
+    void rewriteRowInPlace(int row, string content)
+    {
+        import std.stdio : stdout;
+
+        if (!active || row < 1 || row > consoleHeight())
+            return;
+        stdout.write("\x1b7\x1b[" ~ colString(cast(size_t) row) ~ ";1H\x1b[2K" ~ content ~ "\x1b8");
+        stdout.flush();
+    }
+
     void drawBlock()
     {
         import std.stdio : stdout;
@@ -203,20 +271,35 @@ struct LineEditor
         import std.stdio : stdout;
 
         stdout.write("\x1b[1B\r\x1b[K\x1b[1A");
-        stdout.write("\r\x1b[" ~ colString(prompt.length + buf.text.length + 1) ~ "G");
+        stdout.write("\r\x1b[" ~ colString(prompt.length + buf.columnsBeforeCursor() + 1) ~ "G");
         stdout.write("\n");
         stdout.flush();
     }
 
-    /// Ask the terminal which row the cursor is on. -1 if it does not answer.
+    /// Returns the 1-based viewport row of the cursor.
+    /// On Windows, reads `GetConsoleScreenBufferInfo` directly (instant, zero
+    /// stdin race with mouse-release reports!). On POSIX, falls back to CPR `\e[6n`.
     int queryRow()
     {
+        version (Windows)
+        {
+            if (hout)
+            {
+                WinCsbi csbi;
+                if (GetConsoleScreenBufferInfo(hout, &csbi))
+                {
+                    int row = cast(int)(csbi.dwCursorPosition.Y - csbi.srWindow.Top) + 1;
+                    if (row >= 1)
+                        return row;
+                }
+            }
+        }
         import std.stdio : stdout;
 
         stdout.write("\x1b[6n");
         stdout.flush();
         int row = -1;
-        foreach (_; 0 .. 6)
+        foreach (_; 0 .. 8)
         {
             if (!waitReady(40))
                 break;
@@ -230,6 +313,16 @@ struct LineEditor
             }
             if (row != -1)
                 break;
+        }
+        if (decoder.pending.length)
+        {
+            foreach (k; decoder.flush())
+            {
+                if (k.kind == KeyKind.position)
+                    row = k.row;
+                else
+                    queued ~= k;
+            }
         }
         return row;
     }
@@ -292,12 +385,8 @@ private:
         ubyte b;
         while (readByte(false, b))
             keys ~= decoder.feed([b]);
-        if (decoder.pending.length)
-        {
-            while (readByte(false, b))
-                keys ~= decoder.feed([b]);
-            keys ~= decoder.flush();
-        }
+        // Do NOT flush an incomplete ESC sequence here; the outer wait loop
+        // may still receive the remaining bytes of a CPR reply.
         return keys;
     }
 

@@ -1,5 +1,5 @@
 name "plush"
-description "Plus Shell - D language shell. Default syntax mode sos."
+description "Plush Shell - D language UI shell. Default syntax mode sos."
 authors "FreeCLI"
 homepage "https://github.com/FreeCLI/plush"
 license "MIT"

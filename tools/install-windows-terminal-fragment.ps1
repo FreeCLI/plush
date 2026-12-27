@@ -1,4 +1,4 @@
-# Install or refresh the Windows Terminal fragment for Plus Shell.
+# Install or refresh the Windows Terminal fragment for Plush Shell.
 # Places plush.json and plush.ico together in
 # %LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\FreeCLI\
 $ErrorActionPreference = "Stop"
