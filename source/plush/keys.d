@@ -20,6 +20,8 @@ enum KeyKind
     ctrlC,
     ctrlD,
     click,
+    wheelUp,
+    wheelDown,
     /// CPR answer: `\e[<row>;<col>R`
     position,
     unknown,
@@ -187,6 +189,12 @@ Key parseCsi(string body, char fin) @safe pure
         int button, col, row;
         if (splitTriple(body[1 .. $], button, col, row))
         {
+            if ((button & 64) != 0)
+            {
+                if (fin == 'M')
+                    return Key((button & 1) == 0 ? KeyKind.wheelUp : KeyKind.wheelDown, 0, row, col, true);
+                return Key(KeyKind.unknown);
+            }
             if (button >= 32)
                 return Key(KeyKind.unknown);
             if ((button & 3) != 0)
@@ -350,6 +358,16 @@ unittest
     d = KeyDecoder.init;
     keys = d.feed(cast(const(ubyte)[]) "\x1b[<0;4;2m");
     assert(keys[0].kind == KeyKind.click && !keys[0].press);
+
+    d = KeyDecoder.init;
+    keys = d.feed(cast(const(ubyte)[]) "\x1b[<64;10;5M");
+    assert(keys.length == 1 && keys[0].kind == KeyKind.wheelUp);
+    assert(keys[0].col == 10 && keys[0].row == 5);
+
+    d = KeyDecoder.init;
+    keys = d.feed(cast(const(ubyte)[]) "\x1b[<65;10;5M");
+    assert(keys.length == 1 && keys[0].kind == KeyKind.wheelDown);
+    assert(keys[0].col == 10 && keys[0].row == 5);
 
     d = KeyDecoder.init;
     keys = d.feed(cast(const(ubyte)[]) "\x1b[9;1R");

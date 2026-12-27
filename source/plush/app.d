@@ -36,5 +36,5 @@ int main(string[] args)
     auto choice = chooseOutputLang(cat, launch.outputLang, osLocaleName());
     if (choice.notice.length)
         stderr.writeln(choice.notice);
-    return runRepl(choice.code, cat);
+    return runRepl(choice.code, cat, launch.outputLang, launch.noMouse);
 }

@@ -1,5 +1,6 @@
 module plush.langcmd;
 
+import plush.i18n;
 import plush.locale;
 import plush.preamble : osc8;
 
@@ -42,21 +43,22 @@ struct LangPlan
     int status;
 }
 
-LangPlan planLang(string[] args, LocaleCatalog cat, string[] menu)
+LangPlan planLang(string[] args, LocaleCatalog cat, string[] menu, string activeLocale = "en-US")
 {
+    auto ui = uiFor(activeLocale);
     LangPlan p;
     if (args.length > 1)
     {
         p.kind = LangKind.usageError;
         p.status = 2;
-        p.message = "error: unexpected argument '" ~ args[1] ~ "'\n  see: lang -help";
+        p.message = ui.unexpectedArgFmt ~ args[1] ~ "'\n" ~ ui.seeLangHelp;
         return p;
     }
     if (args.length == 0)
     {
         p.kind = LangKind.root;
         foreach (name; listedRegions(cat))
-            p.picks ~= lower(name);
+            p.picks ~= regionLabel(cat, name);
         return p;
     }
     auto a = args[0];
@@ -64,8 +66,8 @@ LangPlan planLang(string[] args, LocaleCatalog cat, string[] menu)
     {
         p.kind = LangKind.usageError;
         p.status = 2;
-        p.message = "error: invalid language code '" ~ a ~ "': no codeset or modifier\n"
-            ~ "  write: en_us, en-US or enus";
+        p.message = "error: invalid language code '" ~ a ~ ui.codesetRejected ~ "\n"
+            ~ ui.writeForms;
         return p;
     }
     if (allDigits(a))
@@ -79,16 +81,17 @@ LangPlan planLang(string[] args, LocaleCatalog cat, string[] menu)
         {
             p.kind = LangKind.usageError;
             p.status = 2;
-            p.message = "error: no entry " ~ a ~ " in the last list\n  see: lang";
+            p.message = ui.noEntryPrefix ~ a ~ ui.noEntrySuffix ~ "\n" ~ ui.seeLang;
             return p;
         }
-        return planLang([menu[n - 1]], cat, null);
+        return planLang([menu[n - 1]], cat, null, activeLocale);
     }
-    auto regionRows = cat.inRegion(a);
+    auto regionQuery = normalizeRegionQuery(a);
+    auto regionRows = cat.inRegion(regionQuery);
     if (regionRows.length)
     {
         p.kind = LangKind.region;
-        p.region = regionLabel(cat, a);
+        p.region = regionLabel(cat, regionQuery);
         p.rows = regionRows;
         foreach (row; regionRows)
             p.picks ~= row.canonical;
@@ -108,7 +111,7 @@ LangPlan planLang(string[] args, LocaleCatalog cat, string[] menu)
         {
             p.kind = LangKind.usageError;
             p.status = 2;
-            p.message = disambiguation(a, vars);
+            p.message = disambiguation(a, vars, ui);
             return p;
         }
         if (vars.length == 1)
@@ -129,17 +132,17 @@ LangPlan planLang(string[] args, LocaleCatalog cat, string[] menu)
     {
         p.kind = LangKind.usageError;
         p.status = 1;
-        p.message = "error: no input-language pack for '" ~ a ~ "'\n  installed: "
-            ~ installedList(cat) ~ "\n  see: lang -help";
+        p.message = ui.noPackFor ~ a ~ "'\n" ~ ui.installedLabel
+            ~ installedList(cat) ~ "\n" ~ ui.seeLangHelp;
         return p;
     }
     p.kind = LangKind.usageError;
     p.status = 2;
     auto hint = suggestRegion(cat, a);
-    p.message = "error: unknown language or region '" ~ a ~ "'";
+    p.message = ui.unknownLangOrRegion ~ a ~ "'";
     if (hint.length)
-        p.message ~= "\n  did you mean: " ~ hint;
-    p.message ~= "\n  see: lang -help";
+        p.message ~= "\n" ~ ui.didYouMean ~ hint;
+    p.message ~= "\n" ~ ui.seeLangHelp;
     return p;
 }
 
@@ -150,10 +153,11 @@ Painted renderLang(LangPlan plan, LocaleCatalog cat, string active, bool globe, 
     case LangKind.root:
         return renderRoot(cat, active, globe, osc, plan.picks);
     case LangKind.region:
-        return renderRows(plan.region, plan.rows, osc);
+        return renderRows(plan.region, plan.rows, active, osc);
     case LangKind.switched:
+        auto ui = uiFor(plan.code);
         Painted p;
-        auto line = "Input language: " ~ mark(plan.code, globe);
+        auto line = ui.langSwitchedLabel ~ mark(plan.code, globe);
         p.lines = [line];
         p.raw = [line];
         return p;
@@ -167,28 +171,46 @@ Painted renderLang(LangPlan plan, LocaleCatalog cat, string active, bool globe, 
 
 private Painted renderRoot(LocaleCatalog cat, string active, bool globe, bool osc, string[] picks)
 {
+    auto ui = uiFor(active);
     Painted p;
-    addPlain(p, "Input language: " ~ mark(active, globe));
+    addPlain(p, ui.activeLanguageLabel ~ mark(active, globe));
     addPlain(p, "");
-    foreach (i, name; picks)
+    foreach (i, canonName; picks)
     {
-        auto label = numberLabel(i + 1, name);
-        addLinked(p, label, name, ["lang", name], osc);
+        auto displayName = localizedRegion(canonName, active);
+        auto numText = num(i + 1);
+        auto line = "  " ~ numText ~ "  " ~ displayName;
+        auto clickText = numText ~ "  " ~ displayName;
+        addLinked(p, line, clickText, "sos-lang:" ~ canonName, ["lang", canonName], osc);
     }
-    addPlain(p, "Type: lang <region|code>, or lang <number> to pick from this list.");
+    addPlain(p, "");
+    addPlain(p, ui.langRootHint);
     return p;
 }
 
-private Painted renderRows(string title, LocaleRow[] rows, bool osc)
+private Painted renderRows(string title, LocaleRow[] rows, string active, bool osc)
 {
+    auto ui = uiFor(active);
     Painted p;
-    addPlain(p, title ~ ":");
+    addPlain(p, localizedRegion(title, active) ~ ":");
+    size_t maxCode = 0;
+    foreach (row; rows)
+        if (row.canonical.length > maxCode)
+            maxCode = row.canonical.length;
     foreach (i, row; rows)
     {
-        auto label = numberLabel(i + 1, row.canonical);
-        addLinked(p, label, row.canonical, ["lang", row.canonical], osc);
+        import std.array : replicate;
+
+        auto numText = num(i + 1);
+        auto numPad = (i + 1 < 10 && rows.length >= 10) ? " " : "";
+        string pad = maxCode > row.canonical.length ? replicate(" ", maxCode - row.canonical.length) : "";
+        string detail = row.english.length ? ("   " ~ pad ~ row.english) : "";
+        auto line = "  " ~ numPad ~ numText ~ "  " ~ row.canonical ~ detail;
+        auto clickText = numText ~ "  " ~ row.canonical ~ detail;
+        addLinked(p, line, clickText, "sos-lang:" ~ row.canonical, ["lang", row.canonical], osc);
     }
-    addPlain(p, "Type: lang <code>, or lang <number> to pick from this list.");
+    addPlain(p, "");
+    addPlain(p, ui.langRegionHint);
     return p;
 }
 
@@ -205,29 +227,35 @@ private void addPlain(ref Painted p, string line)
     p.raw ~= line;
 }
 
-private void addLinked(ref Painted p, string visible, string word, string[] argv, bool osc)
+private int displayWidth(string s) @safe pure
+{
+    import std.utf : byDchar;
+    import plush.linebuf : charColumns;
+
+    int w = 0;
+    foreach (dchar c; s.byDchar)
+        w += charColumns(c);
+    return w;
+}
+
+private void addLinked(ref Painted p, string visible, string clickTarget, string uri, string[] argv, bool osc)
 {
     import std.string : indexOf;
 
-    auto at = visible.indexOf(word);
+    auto at = visible.indexOf(clickTarget);
     int col0 = 1;
-    int col1 = cast(int) visible.length;
+    int col1 = displayWidth(visible);
     string raw = visible;
     if (at >= 0)
     {
-        col0 = cast(int) at + 1;
-        col1 = col0 + cast(int) word.length - 1;
+        col0 = displayWidth(visible[0 .. at]) + 1;
+        col1 = col0 + displayWidth(clickTarget) - 1;
         if (osc)
-            raw = visible[0 .. at] ~ osc8("sos-lang:" ~ word, word) ~ visible[at + word.length .. $];
+            raw = visible[0 .. at] ~ osc8(uri, clickTarget) ~ visible[at + clickTarget.length .. $];
     }
     p.spans ~= Span(cast(int) p.lines.length, col0, col1, argv);
     p.lines ~= visible;
     p.raw ~= raw;
-}
-
-private string numberLabel(size_t n, string rest)
-{
-    return "  " ~ num(n) ~ "  " ~ rest;
 }
 
 private string num(size_t n)
@@ -281,17 +309,26 @@ private string regionLabel(LocaleCatalog cat, string name)
     foreach (n; cat.regionNames())
     {
         if (lower(n) == lower(name))
-            return n;
+            return capitalizeWord(n);
     }
-    return name;
+    return capitalizeWord(name);
 }
 
-private string disambiguation(string language, LocaleRow[] vars)
+private string capitalizeWord(string s) @safe pure
 {
-    string msg = "error: '" ~ language ~ "' has regional variants; pick one";
+    if (!s.length)
+        return s;
+    if (s[0] >= 'a' && s[0] <= 'z')
+        return cast(char)(s[0] - 'a' + 'A') ~ s[1 .. $];
+    return s;
+}
+
+private string disambiguation(string language, LocaleRow[] vars, UiStrings ui)
+{
+    string msg = "error: '" ~ language ~ ui.regionalVariants;
     foreach (row; vars)
         msg ~= "\n  " ~ row.canonical ~ " : " ~ row.hyphenless;
-    msg ~= "\n  see: lang -help";
+    msg ~= "\n" ~ ui.seeLangHelp;
     return msg;
 }
 
@@ -333,7 +370,7 @@ private string suggestRegion(LocaleCatalog cat, string token)
         if (d > 0 && d < bestD)
         {
             bestD = d;
-            best = n;
+            best = capitalizeWord(name);
         }
     }
     if (bestD <= 2)
@@ -396,24 +433,60 @@ unittest
     auto root = planLang(null, cat, null);
     assert(root.kind == LangKind.root);
     assert(root.picks.length >= 1);
-    auto painted = renderLang(root, cat, "en", true, true);
-    assert(painted.lines[0].indexOf("en") > 0);
+    assert(root.picks[0] == "Africa");
+    assert(root.picks[1] == "Americas");
+
+    auto painted = renderLang(root, cat, "en-US", true, true);
+    assert(painted.lines[0].indexOf("Active language:") >= 0);
+    assert(painted.lines[0].indexOf("en-US") > 0);
     bool sawAfrica;
     bool sawLink;
     foreach (i, line; painted.lines)
     {
-        if (line.indexOf("africa") >= 0)
+        if (line.indexOf("Africa") >= 0)
             sawAfrica = true;
-        if (painted.raw[i].indexOf("sos-lang:africa") >= 0)
+        if (painted.raw[i].indexOf("sos-lang:Africa") >= 0)
             sawLink = true;
     }
     assert(sawAfrica && sawLink);
+    assert(painted.spans[0].argv == ["lang", "Africa"]);
+    assert(painted.spans[0].col0 == 3); // starts at digit `1`
+
+    // Spanish UI localization and capitalized/accented region labels
+    auto paintedEs = renderLang(root, cat, "es-MX", true, true);
+    assert(paintedEs.lines[0].indexOf("Idioma activo:") >= 0);
+    bool sawEsAfrica;
+    bool sawEsAmericas;
+    foreach (line; paintedEs.lines)
+    {
+        if (line.indexOf("África") >= 0)
+            sawEsAfrica = true;
+        if (line.indexOf("Américas") >= 0)
+            sawEsAmericas = true;
+    }
+    assert(sawEsAfrica && sawEsAmericas);
+    assert(paintedEs.lines[$ - 1].indexOf("Haz clic en una región") >= 0);
+
+    // Clicking or typing Spanish accented region resolves properly
+    auto esAm = planLang(["Américas"], cat, null, "es-MX");
+    assert(esAm.kind == LangKind.region && esAm.region == "Americas");
 
     auto africa = planLang(["africa"], cat, null);
     assert(africa.kind == LangKind.region);
     assert(africa.rows.length == 1);
     assert(africa.rows[0].canonical == "sw-KE");
     assert(africa.picks == ["sw-KE"]);
+
+    auto regionPainted = renderLang(africa, cat, "en-US", true, true);
+    assert(regionPainted.lines[0] == "Africa:");
+    assert(regionPainted.lines[1].indexOf("sw-KE") >= 0);
+    assert(regionPainted.lines[1].indexOf("Swahili (Kenya)") >= 0);
+    assert(regionPainted.spans[0].argv == ["lang", "sw-KE"]);
+    assert(regionPainted.spans[0].col0 == 3);
+    assert(regionPainted.spans[0].col1 >= cast(int) "  1  sw-KE".length);
+
+    auto switchedEs = renderLang(planLang(["es-MX"], cat, null), cat, "en-US", true, false);
+    assert(switchedEs.lines[0].indexOf("Idioma cambiado a:") >= 0);
 
     auto one = planLang(["1"], cat, root.picks);
     assert(one.kind == LangKind.region);
@@ -447,7 +520,7 @@ unittest
 
     auto near = planLang(["asi"], cat, null);
     assert(near.status == 2);
-    assert(near.message.indexOf("did you mean: asia") > 0);
+    assert(near.message.indexOf("did you mean: Asia") > 0);
 
     auto codeset = planLang(["en_US.UTF-8"], cat, null);
     assert(codeset.status == 2);
@@ -459,7 +532,7 @@ unittest
 
     auto missing = planLang(["fr-CA"], cat, null);
     assert(missing.status == 1);
-    assert(missing.message.indexOf("no input-language pack") > 0);
+    assert(missing.message.indexOf("no language pack") > 0);
 
     auto plain = renderLang(root, cat, "en-US", false, false);
     assert(plain.raw[0] == plain.lines[0]);

@@ -7,6 +7,7 @@ struct Launch
     bool repl_ = true;
     bool versionOnly;
     bool help;
+    bool noMouse;
     string[] helpArgs;
     string deprecation;
     string syntaxMode = "sos";
@@ -66,6 +67,11 @@ Launch parseLaunch(string[] rawArgs)
         if (a == "-version")
         {
             launch.versionOnly = true;
+            continue;
+        }
+        if (a == "-no-mouse")
+        {
+            launch.noMouse = true;
             continue;
         }
         if (a == "-syntax-mode")
@@ -232,4 +238,7 @@ unittest
 
     auto slash = parseLaunch(["-h/i"]);
     assert(slash.help && slash.error.length);
+
+    auto nm = parseLaunch(["--no-mouse"]);
+    assert(nm.repl_ && nm.noMouse && !nm.error.length);
 }

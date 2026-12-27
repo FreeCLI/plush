@@ -16,9 +16,12 @@ The line is never drawn as `L=en`.
 
 Clicking the line runs `lang` and then puts your unfinished command back (the same idea as zsh push-line).
 Where the terminal can draw the globe, the line is an OSC 8 link whose target is `sos-lang:`.
-The editor also accepts an SGR mouse click on that line.
+The editor also accepts an SGR mouse click on that line and on every row of the `lang` menu, re-anchored relative to the prompt after scrolling so clicks always hit the right row.
+Mouse wheel events release capture immediately (and scroll legacy ConHost buffers) so terminal scrollback keeps working; pass `--no-mouse` to disable mouse tracking completely.
 conhost, and any terminal that cannot draw the globe, shows the code in brackets and no link.
-`lang` prints a numbered list. `lang 1` picks the first entry of the list `lang` printed last.
+`lang` prints a numbered list with capitalized region names. `lang 1` picks the first entry of the list `lang` printed last.
+
+Every launch polls the operating system locale first and syncs both input and UI language to it, defaulting to `en-US` when unset. Switching via `lang` updates both the input and UI language (`en` and `es` built-in menus) and saves the choice.
 
 == Commands
 

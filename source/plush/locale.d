@@ -34,21 +34,46 @@ struct OutputChoice
     string notice;
 }
 
-/// `-lang`, else the OS locale, else English. A missing regional tag
-/// falls back to the language, then to English. The notice is empty when
+private string defaultLocaleCode(LocaleCatalog cat)
+{
+    if (cat !is null)
+    {
+        auto us = cat.canonicalOf("en-US");
+        if (us.length)
+            return us;
+        auto en = cat.canonicalOf("en");
+        if (en.length)
+            return en;
+    }
+    return "en-US";
+}
+
+private bool isUnsetOsLocale(string tidy) @safe pure
+{
+    import std.string : toLower;
+
+    auto low = tidy.toLower();
+    return low.length == 0 || low == "c" || low == "posix";
+}
+
+/// `-lang`, else the OS locale, else `en-US`. A missing regional tag
+/// falls back to the language, then to `en-US`. The notice is empty when
 /// the requested tag was installed.
 OutputChoice chooseOutputLang(LocaleCatalog cat, string explicitLang, string osName)
 {
+    import std.string : replace;
+
     bool explicit = explicitLang.length > 0;
     string requested = explicit ? explicitLang : tidyOsLocale(osName);
-    if (requested.length == 0)
-        requested = "en";
+    if (!explicit && isUnsetOsLocale(requested))
+        requested = "en-US";
     auto exact = cat.canonicalOf(requested);
     if (exact.length)
         return OutputChoice(exact, null);
-    import std.string : replace;
-
     auto dashed = requested.replace("_", "-");
+    exact = cat.canonicalOf(dashed);
+    if (exact.length)
+        return OutputChoice(exact, null);
     auto primary = primaryLanguage(dashed);
     if (primary.length && primary != dashed && primary != requested)
     {
@@ -62,13 +87,41 @@ OutputChoice chooseOutputLang(LocaleCatalog cat, string explicitLang, string osN
             return OutputChoice(via, notice);
         }
     }
-    auto en = cat.canonicalOf("en");
-    if (en.length == 0)
-        en = "en";
+    auto fb = defaultLocaleCode(cat);
     string notice;
     if (explicit)
-        notice = "plush: output language '" ~ explicitLang ~ "' is not installed; using " ~ en ~ ".";
-    return OutputChoice(en, notice);
+        notice = "plush: output language '" ~ explicitLang ~ "' is not installed; using " ~ fb ~ ".";
+    return OutputChoice(fb, notice);
+}
+
+/// Poll-first startup locale resolver: explicit `-lang` wins, otherwise the
+/// live OS locale is always polled and matched, falling back to `en-US`.
+/// Does NOT let a stale saved config override the current OS locale.
+string resolveStartupLocale(LocaleCatalog cat, string explicitLang, string osName)
+{
+    import std.string : replace;
+
+    if (explicitLang.length)
+        return chooseOutputLang(cat, explicitLang, osName).code;
+    auto os = tidyOsLocale(osName);
+    if (!isUnsetOsLocale(os))
+    {
+        auto c = cat.canonicalOf(os);
+        if (c.length)
+            return c;
+        auto dashed = os.replace("_", "-");
+        c = cat.canonicalOf(dashed);
+        if (c.length)
+            return c;
+        auto lang = primaryLanguage(dashed);
+        auto vars = cat.variantsOf(lang);
+        if (vars.length == 1)
+            return vars[0].canonical;
+        auto bare = cat.canonicalOf(lang);
+        if (bare.length)
+            return bare;
+    }
+    return defaultLocaleCode(cat);
 }
 
 /// Builtin command names. The langcodes collision check must reject a
@@ -90,9 +143,9 @@ string primaryLanguage(string canonical) @safe pure
 
 string tidyOsLocale(string raw) @safe pure
 {
-    import std.string : indexOf;
+    import std.string : indexOf, strip;
 
-    auto s = raw;
+    auto s = raw.strip();
     auto dot = s.indexOf('.');
     if (dot >= 0)
         s = s[0 .. dot];
@@ -102,10 +155,12 @@ string tidyOsLocale(string raw) @safe pure
     return s;
 }
 
-/// Saved choice, else the OS locale, else `en`. A bare language is used when
-/// the OS region is not shipped. Several regions are not guessed.
+/// Saved choice, else the OS locale, else `en-US`. Kept for callers that
+/// explicitly want saved-config precedence; startup uses `resolveStartupLocale`.
 string resolveInitial(LocaleCatalog cat, string configured, string osName)
 {
+    import std.string : replace;
+
     if (configured.length)
     {
         auto c = cat.canonicalOf(configured);
@@ -113,13 +168,11 @@ string resolveInitial(LocaleCatalog cat, string configured, string osName)
             return c;
     }
     auto os = tidyOsLocale(osName);
-    if (os.length)
+    if (!isUnsetOsLocale(os))
     {
         auto c = cat.canonicalOf(os);
         if (c.length)
             return c;
-        import std.string : replace;
-
         auto dashed = os.replace("_", "-");
         c = cat.canonicalOf(dashed);
         if (c.length)
@@ -132,10 +185,7 @@ string resolveInitial(LocaleCatalog cat, string configured, string osName)
         if (bare.length)
             return bare;
     }
-    auto en = cat.canonicalOf("en");
-    if (en.length)
-        return en;
-    return "en";
+    return defaultLocaleCode(cat);
 }
 
 /// Regions that currently have at least one locale, in catalog order.
@@ -165,6 +215,8 @@ unittest
         {
             if (input == "en" || input == "en-US" || input == "en_us" || input == "enus")
                 return "en-US";
+            if (input == "es-MX")
+                return "es-MX";
             if (input == "de")
                 return "de";
             return null;
@@ -208,4 +260,12 @@ unittest
     assert(missing.code == "en-US" && missing.notice.length);
     auto os = chooseOutputLang(stub, null, "en_US.UTF-8");
     assert(os.code == "en-US" && os.notice.length == 0);
+    auto posixC = chooseOutputLang(stub, null, "C.UTF-8");
+    assert(posixC.code == "en-US" && posixC.notice.length == 0);
+
+    // Startup always polls OS locale over stale config.
+    assert(resolveStartupLocale(stub, null, "en-US") == "en-US");
+    assert(resolveStartupLocale(stub, null, "es-MX") == "es-MX");
+    assert(resolveStartupLocale(stub, null, "POSIX") == "en-US");
+    assert(resolveStartupLocale(stub, "de", "es-MX") == "de");
 }

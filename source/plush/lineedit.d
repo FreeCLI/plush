@@ -6,6 +6,8 @@ import plush.preamble;
 
 /// Raw line editor. Windows uses the console API with VT processing.
 /// POSIX uses termios. Mouse clicks are SGR (DECSET 1000 + 1006).
+/// Wheel events release mouse tracking immediately so native terminal
+/// scrollback and text selection keep working smoothly.
 
 struct LineEditor
 {
@@ -18,6 +20,8 @@ struct LineEditor
     KeyDecoder decoder;
     ubyte[] ahead;
     bool active;
+    bool mouseEnabled = true;
+    bool mouseActive = false;
 
     version (Windows)
     {
@@ -72,11 +76,95 @@ struct LineEditor
 
         stdout.write("\x1b[?1000l\x1b[?1006l");
         stdout.flush();
+        mouseActive = false;
         version (Windows)
             stopWindows();
         else
             stopPosix();
         active = false;
+    }
+
+    void enableMouse()
+    {
+        if (!active || !mouseEnabled || mouseActive)
+            return;
+        import std.stdio : stdout;
+
+        stdout.write("\x1b[?1000h\x1b[?1006h");
+        stdout.flush();
+        mouseActive = true;
+    }
+
+    void disableMouse()
+    {
+        if (!mouseActive)
+            return;
+        import std.stdio : stdout;
+
+        stdout.write("\x1b[?1000l\x1b[?1006l");
+        stdout.flush();
+        mouseActive = false;
+    }
+
+    /// Scroll the Windows console viewport natively when backed by a scrollback
+    /// buffer (legacy ConHost). Safe no-op in Windows Terminal ConPTY where
+    /// the host emulator manages scrollback once mouse tracking is released.
+    void tryNativeScroll(int deltaLines)
+    {
+        version (Windows)
+        {
+            if (!hout || deltaLines == 0)
+                return;
+            WinCsbi csbi;
+            if (!GetConsoleScreenBufferInfo(hout, &csbi))
+                return;
+            int winH = cast(int)(csbi.srWindow.Bottom - csbi.srWindow.Top + 1);
+            int bufH = cast(int) csbi.dwSize.Y;
+            if (bufH <= winH)
+                return;
+            int newTop = cast(int) csbi.srWindow.Top + deltaLines;
+            if (newTop < 0)
+                newTop = 0;
+            int maxTop = bufH - winH;
+            if (newTop > maxTop)
+                newTop = maxTop;
+            if (newTop == csbi.srWindow.Top)
+                return;
+            WinSmallRect rect;
+            rect.Left = csbi.srWindow.Left;
+            rect.Right = csbi.srWindow.Right;
+            rect.Top = cast(short) newTop;
+            rect.Bottom = cast(short)(newTop + winH - 1);
+            SetConsoleWindowInfo(hout, 1, &rect);
+        }
+    }
+
+    int consoleWidth()
+    {
+        version (Windows)
+        {
+            if (hout)
+            {
+                WinCsbi csbi;
+                if (GetConsoleScreenBufferInfo(hout, &csbi))
+                {
+                    int w = cast(int)(csbi.srWindow.Right - csbi.srWindow.Left + 1);
+                    if (w > 0)
+                        return w;
+                }
+            }
+            return 80;
+        }
+        else
+        {
+            import core.sys.posix.sys.ioctl : ioctl, TIOCGWINSZ, winsize;
+            import core.sys.posix.unistd : STDOUT_FILENO;
+
+            winsize ws;
+            if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0)
+                return cast(int) ws.ws_col;
+            return 80;
+        }
     }
 
     void drawBlock()
@@ -236,7 +324,7 @@ private:
                 return false;
             }
             active = true;
-            mouseOn();
+            enableMouse();
             return true;
         }
 
@@ -291,7 +379,7 @@ private:
             if (tcsetattr(STDIN_FILENO, TCSANOW, &raw) != 0)
                 return false;
             active = true;
-            mouseOn();
+            enableMouse();
             return true;
         }
 
@@ -360,14 +448,6 @@ private:
             ahead = cast(ubyte[]) tmp[1 .. len].dup;
         return true;
     }
-
-    void mouseOn()
-    {
-        import std.stdio : stdout;
-
-        stdout.write("\x1b[?1000h\x1b[?1006h");
-        stdout.flush();
-    }
 }
 
 private string colString(size_t col)
@@ -381,11 +461,36 @@ private string colString(size_t col)
 
 version (Windows)
 {
+    private struct WinCoord
+    {
+        short X;
+        short Y;
+    }
+
+    private struct WinSmallRect
+    {
+        short Left;
+        short Top;
+        short Right;
+        short Bottom;
+    }
+
+    private struct WinCsbi
+    {
+        WinCoord dwSize;
+        WinCoord dwCursorPosition;
+        ushort wAttributes;
+        WinSmallRect srWindow;
+        WinCoord dwMaximumWindowSize;
+    }
+
     extern (Windows) nothrow @nogc
     {
         void* GetStdHandle(uint n);
         int GetConsoleMode(void* h, uint* mode);
         int SetConsoleMode(void* h, uint mode);
+        int GetConsoleScreenBufferInfo(void* h, WinCsbi* info);
+        int SetConsoleWindowInfo(void* h, int absolute, const(WinSmallRect)* rect);
         int ReadConsoleW(void* h, wchar* buf, uint n, uint* read, void* reserved);
         uint GetConsoleOutputCP();
         uint GetConsoleCP();
