@@ -24,6 +24,8 @@ struct LineEditor
     bool mouseEnabled = true;
     bool mouseActive = false;
     bool hoverActive = false;
+    bool colorUi = true;
+    bool dividerUnicode = true;
 
     version (Windows)
     {
@@ -239,6 +241,18 @@ struct LineEditor
     {
         import std.stdio : stdout;
 
+        version (Windows)
+        {
+            if (hout)
+            {
+                WinCsbi csbi;
+                if (GetConsoleScreenBufferInfo(hout, &csbi) && csbi.dwCursorPosition.X > 0)
+                    stdout.write("\n");
+            }
+        }
+        stdout.write("\n");
+        stdout.write(formatPromptDivider(consoleWidth(), dividerUnicode, colorUi));
+        stdout.write("\n");
         stdout.write(preamble.rendered);
         stdout.write("\n");
         stdout.write(prompt);

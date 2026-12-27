@@ -7,6 +7,8 @@ See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Chang
 
 === Plush Shell rebrand, 60-language UI, bilingual regions, live hover checkmarks & expired menu state
 
+* Adds a blank line and full-width faint horizontal rule (`─`, ASCII `-` fallback, clamped to `width - 1`) above every prompt preamble so command boundaries stand out cleanly in scrollback, removing the extra trailing blank line from the welcome banner and offsetting interactive menu hit/hover/expiry rows by `promptSeparatorRows = 2`.
+
 * Rebrands display copy from *Plus Shell* to *Plush Shell* (the FreeCLI UI shell) across the welcome banner, `dub.sdl`, `help/plush.kdl`, Windows Terminal fragment, config comments, and docs (command stays `plush`).
 * Fixes clicking the newly set `🌐 <lang>` prompt preamble so it always reopens `lang`: reads viewport row directly from Win32 `GetConsoleScreenBufferInfo` (zero stdin race with mouse-release reports) and keeps POSIX CPR parsing intact until timeout.
 * Embeds session/sequence tokens in OSC 8 links (`sos-lang:s=<token>&m=<seq>`), dims expired prompt preambles and previous menus in place (removing OSC 8 links), and stamps a blended dim `✓` on whichever option was selected.

@@ -43,6 +43,26 @@ Preamble makePreamble(string code, bool globe, string sessionToken = null, ulong
     return p;
 }
 
+/// Number of visual separator rows placed between prior output and the prompt
+/// preamble: 1 blank line + 1 non-textual horizontal divider line.
+enum int promptSeparatorRows = 2;
+
+/// Renders the full-width non-textual horizontal divider placed between the
+/// blank line and the prompt preamble. Uses U+2500 (`─`, rendered as a
+/// continuous hairline by Windows Terminal's built-in box-drawing glyphs
+/// and natively present in Consolas), clamped to `termWidth - 1` so
+/// wrap-at-EOL (`ENABLE_WRAP_AT_EOL_OUTPUT`) never inserts an extra row.
+string formatPromptDivider(int termWidth, bool unicode, bool color) @safe pure
+{
+    import std.array : replicate;
+
+    int w = termWidth > 1 ? termWidth - 1 : 1;
+    string rule = replicate(unicode ? "\u2500" : "-", cast(size_t) w);
+    if (!color)
+        return rule;
+    return "\x1b[2m" ~ rule ~ "\x1b[0m";
+}
+
 /// Renders a previously active prompt preamble as softly dimmed plain text
 /// with NO OSC 8 hyperlink so expired prompts blend into scrollback.
 string makeExpiredPreamble(string code, bool globe, bool color) @safe pure
@@ -81,4 +101,14 @@ unittest
     assert(b.rendered == "[en-US]");
     assert(b.cols == 7);
     assert(b.visible.indexOf("L=") < 0);
+
+    auto div = formatPromptDivider(80, true, true);
+    assert(div.indexOf("\x1b[2m") == 0);
+    assert(div.length == 4 + 79 * 3 + 4);
+    assert(div[$ - 4 .. $] == "\x1b[0m");
+
+    auto divAscii = formatPromptDivider(80, false, false);
+    assert(divAscii.length == 79 && divAscii[0] == '-' && divAscii.indexOf("\x1b") < 0);
+    assert(formatPromptDivider(1, true, false) == "\u2500");
+    assert(formatPromptDivider(0, false, false) == "-");
 }

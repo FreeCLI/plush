@@ -68,13 +68,14 @@ int wrappedRowCount(string visibleLine, int termCols) @safe pure
 }
 
 /// Computes exact 1-based starting viewport row for every line of `painted`
-/// immediately above `preambleRow`, working backward so terminal scrolling never shifts them.
-int[] computeMenuLineRows(const Painted painted, int preambleRow, int termCols) @safe pure
+/// immediately above the prompt separator (`gapRows` blank + divider rows above
+/// `preambleRow`), working backward so terminal scrolling never shifts them.
+int[] computeMenuLineRows(const Painted painted, int preambleRow, int termCols, int gapRows = promptSeparatorRows) @safe pure
 {
-    if (preambleRow <= 1 || painted.lines.length == 0)
+    int cursor = preambleRow - gapRows;
+    if (cursor <= 1 || painted.lines.length == 0)
         return null;
     auto lineStartRow = new int[painted.lines.length];
-    int cursor = preambleRow;
     for (ptrdiff_t i = cast(ptrdiff_t) painted.lines.length - 1; i >= 0; i--)
     {
         int rows = wrappedRowCount(painted.lines[i], termCols);
@@ -84,12 +85,12 @@ int[] computeMenuLineRows(const Painted painted, int preambleRow, int termCols) 
     return lineStartRow;
 }
 
-/// Computes click targets for `painted` immediately above `preambleRow`.
-Hit[] computeMenuHits(const Painted painted, int preambleRow, int termCols) @safe pure
+/// Computes click targets for `painted` immediately above the prompt separator.
+Hit[] computeMenuHits(const Painted painted, int preambleRow, int termCols, int gapRows = promptSeparatorRows) @safe pure
 {
     if (painted.spans.length == 0)
         return null;
-    auto lineStartRow = computeMenuLineRows(painted, preambleRow, termCols);
+    auto lineStartRow = computeMenuLineRows(painted, preambleRow, termCols, gapRows);
     if (lineStartRow.length == 0)
         return null;
     Hit[] hits;
@@ -169,7 +170,6 @@ private void printWelcomeBanner(string localeCode)
         writeln("Plush Shell (plush " ~ shellVersion ~ ") — " ~ ui.welcomeTagline);
         writeln(ui.welcomeHint);
     }
-    writeln();
     stdout.flush();
 }
 
@@ -300,6 +300,8 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
         return runBatch(s);
     LineEditor ed;
     ed.mouseEnabled = !noMouse;
+    ed.colorUi = shouldColorUi();
+    ed.dividerUnicode = dividerUnicodeOk();
     if (!ed.start())
         return runBatch(s);
     scope (exit)
@@ -762,6 +764,20 @@ private void runExternal(string[] words)
     }
 }
 
+private bool dividerUnicodeOk()
+{
+    import std.process : environment;
+
+    version (Windows)
+    {
+        return environment.get("TERM", "") != "dumb";
+    }
+    else
+    {
+        return globeOk();
+    }
+}
+
 bool globeOk()
 {
     import std.algorithm.searching : canFind;
@@ -804,15 +820,18 @@ unittest
     ];
     auto hits = computeMenuHits(p, 20, 80);
     assert(hits.length == 2);
-    assert(hits[0].row == 17 && hits[0].argv == ["lang", "Africa"] && hits[0].spanIdx == 0);
-    assert(hits[1].row == 18 && hits[1].argv == ["lang", "Americas"] && hits[1].spanIdx == 1);
+    assert(hits[0].row == 15 && hits[0].argv == ["lang", "Africa"] && hits[0].spanIdx == 0);
+    assert(hits[1].row == 16 && hits[1].argv == ["lang", "Americas"] && hits[1].spanIdx == 1);
 
     auto rows = computeMenuLineRows(p, 20, 80);
-    assert(rows == [15, 16, 17, 18, 19]);
+    assert(rows == [13, 14, 15, 16, 17]);
 
-    auto clipped = computeMenuHits(p, 3, 80);
+    auto clipped = computeMenuHits(p, 5, 80);
     assert(clipped.length == 1);
     assert(clipped[0].row == 1 && clipped[0].argv == ["lang", "Americas"]);
+
+    assert(computeMenuLineRows(p, 3, 80).length == 0);
+    assert(computeMenuHits(p, 3, 80).length == 0);
 
     // Hover row shows bold green checkmark.
     auto hov = formatHoveredMenuRow(p.spans[0], true, true, true);
