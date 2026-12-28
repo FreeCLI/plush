@@ -15,6 +15,7 @@ import plush.locale;
 import plush.packs;
 import plush.parser;
 import plush.preamble;
+import plush.reloadcmd;
 
 enum shellVersion = "0.4.0";
 
@@ -695,7 +696,8 @@ private bool needsCooked(string[] words)
     if (words.length == 0)
         return false;
     if (words[0] == "exit" || words[0] == "lang" || words[0] == "L" || words[0] == "cd"
-        || words[0] == "ui" || words[0] == "settings" || words[0] == "clicks" || words[0] == "click")
+        || words[0] == "ui" || words[0] == "settings" || words[0] == "clicks" || words[0] == "click"
+        || words[0] == "reload" || isEnvReloadInvocation(words))
         return false;
     if (canHandleStructuredLs(words))
         return false;
@@ -724,6 +726,27 @@ private void emitComponentOutput(ref Session s, ComponentOutput comp, LineEditor
         writeln(ln);
     stdout.flush();
     s.activeComp = ActiveComponent(comp, rc.visible, width, true);
+}
+
+private void runReloadBuiltin(ref Session s, string[] args, LineEditor* ed)
+{
+    auto opts = parseReloadArgs(args);
+    if (opts.error.length)
+    {
+        stderr.writeln(opts.error);
+        return;
+    }
+    auto res = executeInProcessReload(opts);
+    if (opts.asJson)
+    {
+        s.activeComp.active = false;
+        writeln(reloadResultToJson(res, opts.diffOnly));
+        stdout.flush();
+        return;
+    }
+    if (opts.quiet && !opts.diffOnly)
+        return;
+    emitComponentOutput(s, buildReloadComponent(res, opts.diffOnly), ed);
 }
 
 private void runUi(ref Session s, string[] args, LineEditor* ed)
@@ -817,6 +840,16 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
     }
     if (!alreadyExpiredMenu)
         expireActiveMenu(s, ed);
+    if (words[0] == "reload")
+    {
+        runReloadBuiltin(s, words[1 .. $], ed);
+        return;
+    }
+    if (isEnvReloadInvocation(words))
+    {
+        runReloadBuiltin(s, words[2 .. $], ed);
+        return;
+    }
     if (words[0] == "ui")
     {
         runUi(s, words[1 .. $], ed);
