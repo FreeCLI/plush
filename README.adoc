@@ -5,6 +5,8 @@ link:https://docs.freecli.org/shell-architecture/plush/[Architecture spec]
 link:https://github.com/FreeCLI/shell-architecture[shell-architecture]
 link:https://github.com/FreeCLI/plush[plush]
 
+image::docs/images/plush-overview-dark.png["Plush Shell reference overview showing prompt divider, hover-only Explorer folder link, interactive language menus, colored ls output, and Plush Calm palette"]
+
 == Status
 
 Interactive line editor with the `lang` command (alias `L`).
@@ -38,10 +40,10 @@ A bare `plush` starts the line editor.
 `-help/interact` opens the help viewer. Docs teach that long form.
 Ctrl+C clears the line. Ctrl+D on an empty line, or `exit`, leaves.
 
-The line above the prompt is a globe and the active input language code.
+The line above each prompt (separated from prior output by a blank line and a faint horizontal hairline) shows the active input language code and the current working directory (un-underlined at rest; underlined and linked to `file:///` on hover to open the folder in the OS file explorer).
 When the console cannot draw the globe (conhost, or a terminal that is not UTF-8), the code is shown in brackets.
-Click that line where the terminal sends mouse reports. The text you were typing is restored afterward.
-Where the mouse is not available, type `lang`.
+Click either item where the terminal sends mouse reports; `cd` changes directories, and `ls` receives `--color=auto` plus calm default `LS_COLORS` / `COLORTERM` / `CLICOLOR` values when running interactively.
+The Windows Terminal fragment ships the toned-down **Plush Calm** 16-color scheme (`#0B0E12` background).
 
 == Input language
 

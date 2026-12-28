@@ -6,6 +6,8 @@ Architecture: [Plush Shell](https://docs.freecli.org/shell-architecture/plush/)
 
 Repository: [FreeCLI/plush](https://github.com/FreeCLI/plush)
 
+![Plush Shell reference overview showing prompt divider, hover-only Explorer folder link, interactive language menus, colored ls output, and Plush Calm palette](docs/images/plush-overview-dark.png)
+
 ## Install
 
 Build from source:
@@ -20,9 +22,14 @@ The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (sa
 
 A bare `plush` starts the line editor. `plush -help` prints help and does not start it. `-h` and `--help` do the same. `-help/interact` opens the viewer.
 
-## Input language
+## Input language & current directory
 
-The line above the prompt shows a globe and the active input language code (for example `en` or `en-US`). When the console cannot draw the globe, the code is shown in brackets.
+The line above every prompt (separated from prior output by a blank line and a faint horizontal hairline) shows:
+
+- A globe and the active input language code (for example `en` or `en-US`, linked via `sos-lang:` to open `lang`). When the console cannot draw the globe, the code is shown in brackets.
+- A folder icon and the current working directory (un-underlined at rest; underlined and linked to `file:///` on hover, opening the folder in the OS file explorer on click).
+
+`plush` includes a built-in `cd` command and automatically passes `--color=auto` plus calm default `LS_COLORS` / `COLORTERM` / `CLICOLOR` values to color-capable tools such as `ls` when running interactively. The Windows Terminal fragment ships the toned-down **Plush Calm** 16-color scheme (`#0B0E12` background).
 
 `lang` (alias `L`) lists regions, narrows to one region, or switches. `en-US`, `en_us`, and `enus` are the same code. `lang en` selects `en` when that language is installed. When only regional packs exist, it lists them and does not guess.
 

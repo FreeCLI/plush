@@ -7,6 +7,10 @@ See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Chang
 
 === Plush Shell rebrand, 60-language UI, bilingual regions, live hover checkmarks & expired menu state
 
+* Shows the current working directory after the language token on the prompt preamble (with `📁`, un-underlined at rest, underlined `file:///` hyperlink on hover that opens the folder in the default file explorer GUI on click) and adds built-in `cd`.
+* Enables interactive coloring for `ls` and sibling tools (`--color=auto` plus default `TERM` / `COLORTERM` / `CLICOLOR` / muted `LS_COLORS` when unset, respecting `NO_COLOR`).
+* Ships the toned-down **Plush Calm** default 16-color scheme in `packaging/windows-terminal/plush.json` and `config/theme.example.kdl`, plus a reference overview screenshot (`docs/images/plush-overview-dark.png`).
+
 * Adds a blank line and full-width faint horizontal rule (`─`, ASCII `-` fallback, clamped to `width - 1`) above every prompt preamble so command boundaries stand out cleanly in scrollback, removing the extra trailing blank line from the welcome banner and offsetting interactive menu hit/hover/expiry rows by `promptSeparatorRows = 2`.
 
 * Rebrands display copy from *Plus Shell* to *Plush Shell* (the FreeCLI UI shell) across the welcome banner, `dub.sdl`, `help/plush.kdl`, Windows Terminal fragment, config comments, and docs (command stays `plush`).

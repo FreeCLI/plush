@@ -1,13 +1,37 @@
-// Plush Shell — curated theme defaults (Wave 1 placeholder).
+// Plush Shell — curated theme defaults.
 // System fonts only: do NOT bundle Consolas or other proprietary faces.
-// Users and host chrome may override font.monospace.
-
-// Conceptual / docs form:
-//   font.monospace = "Consolas"
+// Users and host chrome may override font.monospace and color-scheme.
 //
 // Fallback when Consolas is missing:
 //   Cascadia Mono → Courier New → platform monospace
 
 font {
     monospace "Consolas"
+}
+
+// Calm low-saturation default 16-color scheme ("Plush Calm", also shipped in
+// packaging/windows-terminal/plush.json).
+color-scheme "Plush Calm" {
+    background "#0B0E12"
+    foreground "#CFD6DE"
+    cursor "#82BF9E"
+    selection "#22303C"
+
+    black "#1A2028"
+    red "#B87270"
+    green "#76B08E"
+    yellow "#BCA875"
+    blue "#6E9AB5"
+    purple "#9F8BB5"
+    cyan "#69A5AA"
+    white "#C3CCD6"
+
+    bright-black "#5F6B7A"
+    bright-red "#C98582"
+    bright-green "#89C4A2"
+    bright-yellow "#CDB988"
+    bright-blue "#82AEC9"
+    bright-purple "#B29FC8"
+    bright-cyan "#7DB9BE"
+    bright-white "#E6ECF2"
 }

@@ -26,6 +26,8 @@
 !changelog-details/**
 !tools/
 !tools/**
+!scripts/
+!scripts/**
 !.devcentr/
 !.devcentr/**
 !.github/

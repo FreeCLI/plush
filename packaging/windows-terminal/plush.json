@@ -1,9 +1,38 @@
 {
+    "schemes": [
+        {
+            "name": "Plush Calm",
+            "background": "#0B0E12",
+            "foreground": "#CFD6DE",
+            "cursorColor": "#82BF9E",
+            "selectionBackground": "#22303C",
+            "black": "#1A2028",
+            "red": "#B87270",
+            "green": "#76B08E",
+            "yellow": "#BCA875",
+            "blue": "#6E9AB5",
+            "purple": "#9F8BB5",
+            "cyan": "#69A5AA",
+            "white": "#C3CCD6",
+            "brightBlack": "#5F6B7A",
+            "brightRed": "#C98582",
+            "brightGreen": "#89C4A2",
+            "brightYellow": "#CDB988",
+            "brightBlue": "#82AEC9",
+            "brightPurple": "#B29FC8",
+            "brightCyan": "#7DB9BE",
+            "brightWhite": "#E6ECF2"
+        }
+    ],
     "profiles": [
         {
             "name": "Plush Shell",
             "commandline": "plush",
             "icon": "plush.ico",
+            "colorScheme": "Plush Calm",
+            "font": {
+                "face": "Consolas"
+            },
             "startingDirectory": "%USERPROFILE%"
         }
     ]

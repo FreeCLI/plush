@@ -17,6 +17,12 @@ import plush.preamble;
 
 enum shellVersion = "0.4.0";
 
+enum HitKind
+{
+    command,
+    openDir,
+}
+
 struct Hit
 {
     int row;
@@ -25,6 +31,8 @@ struct Hit
     string[] argv;
     /// Index into `ActiveMenu.painted.spans`, or `-1` for the prompt preamble.
     int spanIdx = -1;
+    HitKind kind = HitKind.command;
+    string targetPath;
 }
 
 struct ActiveMenu
@@ -49,6 +57,8 @@ struct Session
     ulong menuSeq;
     int activePreambleRow = -1;
     string activePreambleCode;
+    string activePreambleDisplayDir;
+    bool dirHovered;
     Hit[] hits;
     /// Arguments printed by the last numbered `lang` list.
     string[] menu;
@@ -194,9 +204,10 @@ private void expireActivePreamble(ref Session s, LineEditor* ed)
     if (ed && ed.active && s.activePreambleRow >= 1)
     {
         ed.rewriteRowInPlace(s.activePreambleRow,
-            makeExpiredPreamble(s.activePreambleCode, s.globe, shouldColorUi()));
+            makeExpiredPreamble(s.activePreambleCode, s.globe, shouldColorUi(), s.activePreambleDisplayDir));
     }
     s.activePreambleRow = -1;
+    s.dirHovered = false;
 }
 
 private void expireActiveMenu(ref Session s, LineEditor* ed, string selectedChoice = null)
@@ -253,9 +264,25 @@ private void restoreHoveredRow(ref Session s, LineEditor* ed)
     s.activeMenu.hoveredSpan = -1;
 }
 
-private void updateMenuHover(ref Session s, LineEditor* ed, Key key)
+private void updateHover(ref Session s, LineEditor* ed, Key key)
 {
-    if (!s.activeMenu.active || !ed || !ed.active)
+    if (!ed || !ed.active)
+        return;
+
+    // Hover-only underline + file:/// link on the active preamble directory span.
+    bool onDir = s.activePreambleRow >= 1
+        && ed.preamble.dirCol0 > 0
+        && key.row == s.activePreambleRow
+        && key.col >= ed.preamble.dirCol0
+        && key.col <= ed.preamble.dirCol1;
+    if (onDir != s.dirHovered)
+    {
+        s.dirHovered = onDir;
+        ed.rewriteRowInPlace(s.activePreambleRow,
+            onDir ? ed.preamble.renderedDirHovered : ed.preamble.rendered);
+    }
+
+    if (!s.activeMenu.active)
         return;
     int next = -1;
     foreach (idx, sp; s.activeMenu.painted.spans)
@@ -283,6 +310,71 @@ private void updateMenuHover(ref Session s, LineEditor* ed, Key key)
         }
         s.activeMenu.hoveredSpan = next;
     }
+}
+
+private string currentDirSafe()
+{
+    import std.file : FileException, getcwd;
+
+    try
+        return getcwd();
+    catch (FileException)
+        return "";
+}
+
+private void openInFileExplorer(string path)
+{
+    import std.process : ProcessException, spawnProcess;
+
+    if (!path.length)
+        return;
+    try
+    {
+        version (Windows)
+            spawnProcess(["explorer.exe", path]);
+        else version (OSX)
+            spawnProcess(["open", path]);
+        else
+            spawnProcess(["xdg-open", path]);
+    }
+    catch (ProcessException e)
+    {
+        stderr.writeln("plush: could not open folder: ", e.msg);
+    }
+}
+
+private void runCd(ref Session s, string[] args)
+{
+    import std.file : FileException, chdir;
+    import std.process : environment;
+
+    string target;
+    if (args.length == 0 || args[0] == "~")
+    {
+        version (Windows)
+            target = environment.get("USERPROFILE", environment.get("HOME", ""));
+        else
+            target = environment.get("HOME", "");
+    }
+    else
+    {
+        target = args[0];
+        if (target.length >= 2 && target[0] == '~' && (target[1] == '/' || target[1] == '\\'))
+        {
+            version (Windows)
+                auto home = environment.get("USERPROFILE", environment.get("HOME", ""));
+            else
+                auto home = environment.get("HOME", "");
+            if (home.length)
+                target = home ~ target[1 .. $];
+        }
+    }
+    if (!target.length)
+        return;
+    try
+        chdir(target);
+    catch (FileException e)
+        stderr.writeln("plush: cd: ", e.msg);
 }
 
 int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bool noMouse = false)
@@ -316,7 +408,10 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
     {
         s.menuSeq++;
         ed.enableMouse();
-        ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq);
+        auto cwd = currentDirSafe();
+        ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq, cwd, ed.consoleWidth(), ed.colorUi);
+        s.activePreambleDisplayDir = ed.preamble.displayDir;
+        s.dirHovered = false;
         refreshHint(ed, s);
         ed.drawBlock();
         auto inputRow = ed.queryRow();
@@ -324,9 +419,9 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
         {
             s.activePreambleRow = inputRow - 1;
             s.activePreambleCode = s.inputLang;
-            rebuildHits(s, inputRow - 1, ed.preamble.cols, ed.consoleWidth());
+            rebuildHits(s, inputRow - 1, ed.preamble, ed.consoleWidth());
         }
-        ed.setHoverTracking(s.activeMenu.active);
+        ed.setHoverTracking(s.activeMenu.active || ed.preamble.dirCol0 > 0);
         bool next;
         while (!next && !quit)
         {
@@ -342,18 +437,23 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
                 {
                     s.activePreambleRow = key.row - 1;
                     s.activePreambleCode = s.inputLang;
-                    rebuildHits(s, key.row - 1, ed.preamble.cols, ed.consoleWidth());
+                    rebuildHits(s, key.row - 1, ed.preamble, ed.consoleWidth());
                 }
                 continue;
             }
             if (key.kind == KeyKind.hover)
             {
-                updateMenuHover(s, &ed, key);
+                updateHover(s, &ed, key);
                 continue;
             }
             if (key.kind == KeyKind.wheelUp || key.kind == KeyKind.wheelDown)
             {
                 restoreHoveredRow(s, &ed);
+                if (s.dirHovered && s.activePreambleRow >= 1)
+                {
+                    s.dirHovered = false;
+                    ed.rewriteRowInPlace(s.activePreambleRow, ed.preamble.rendered);
+                }
                 ed.disableMouse();
                 ed.tryNativeScroll(key.kind == KeyKind.wheelUp ? -3 : 3);
                 continue;
@@ -362,10 +462,16 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
             {
                 if (!key.press)
                     continue;
-                string[] argv;
-                int spanIdx = -1;
-                if (matchHit(s.hits, key, argv, spanIdx))
+                Hit matched;
+                if (matchHit(s.hits, key, matched))
                 {
+                    if (matched.kind == HitKind.openDir)
+                    {
+                        openInFileExplorer(matched.targetPath);
+                        continue;
+                    }
+                    string[] argv = matched.argv;
+                    int spanIdx = matched.spanIdx;
                     string selectedChoice = null;
                     if (spanIdx >= 0 && s.activeMenu.active
                         && spanIdx < cast(int) s.activeMenu.painted.spans.length)
@@ -393,7 +499,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
             }
             // Re-enable mouse clicking when the user resumes typing/editing.
             ed.enableMouse();
-            ed.setHoverTracking(s.activeMenu.active);
+            ed.setHoverTracking(s.activeMenu.active || ed.preamble.dirCol0 > 0);
             if (key.kind == KeyKind.ctrlC)
             {
                 ed.buf.clear();
@@ -483,7 +589,7 @@ private bool needsCooked(string[] words)
 
     if (words.length == 0)
         return false;
-    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L")
+    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L" || words[0] == "cd")
         return false;
     if (words[0] == "-version" || words[0] == "-lang")
         return false;
@@ -513,6 +619,11 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
     }
     if (!alreadyExpiredMenu)
         expireActiveMenu(s, ed);
+    if (words[0] == "cd")
+    {
+        runCd(s, words[1 .. $]);
+        return;
+    }
     if (words[0] == "-version")
     {
         writeln("plush ", shellVersion);
@@ -653,7 +764,7 @@ private void presentSessionHelp(string[] args, string sdl, string label, LineEdi
     presentHelp(args, sdl, label);
 }
 
-private void rebuildHits(ref Session s, int preambleRow, int preambleCols, int termCols)
+private void rebuildHits(ref Session s, int preambleRow, const Preamble preamble, int termCols)
 {
     Hit[] next;
     if (s.activeMenu.active)
@@ -662,7 +773,9 @@ private void rebuildHits(ref Session s, int preambleRow, int preambleCols, int t
         s.activeMenu.lineRows = computeMenuLineRows(s.activeMenu.painted, preambleRow, termCols);
         next ~= computeMenuHits(s.activeMenu.painted, preambleRow, termCols);
     }
-    next ~= Hit(preambleRow, 1, preambleCols, ["lang"], -1);
+    next ~= Hit(preambleRow, 1, preamble.cols, ["lang"], -1, HitKind.command, null);
+    if (preamble.dirCol0 > 0 && preamble.cwd.length)
+        next ~= Hit(preambleRow, preamble.dirCol0, preamble.dirCol1, null, -1, HitKind.openDir, preamble.cwd);
     s.hits = next;
 }
 
@@ -712,18 +825,17 @@ private bool applyEdit(ref LineEditor ed, Key key)
     }
 }
 
-private bool matchHit(Hit[] hits, Key key, out string[] argv, out int spanIdx)
+private bool matchHit(Hit[] hits, Key key, out Hit matched)
 {
     foreach (h; hits)
     {
         if (key.row == h.row && key.col >= h.col0 && key.col <= h.col1)
         {
-            argv = h.argv;
-            spanIdx = h.spanIdx;
+            matched = h;
             return true;
         }
     }
-    spanIdx = -1;
+    matched = Hit.init;
     return false;
 }
 
@@ -749,13 +861,76 @@ version (Windows)
     extern (Windows) int GetConsoleMode(void* h, uint* mode);
 }
 
+/// Injects `--color=auto` for well-known color-capable commands (e.g. `ls`
+/// from uutils/GNU coreutils) when running interactively with color enabled.
+string[] augmentColorArgs(string[] words, bool tty, bool color) @safe pure
+{
+    import std.algorithm.searching : canFind, endsWith;
+    import std.string : toLower;
+
+    if (!tty || !color || words.length == 0)
+        return words;
+
+    string name = words[0];
+    foreach_reverse (i; 0 .. name.length)
+    {
+        if (name[i] == '/' || name[i] == '\\')
+        {
+            name = name[i + 1 .. $];
+            break;
+        }
+    }
+    name = name.toLower();
+    if (name.endsWith(".exe"))
+        name = name[0 .. $ - 4];
+
+    static immutable string[] colorCmds = ["ls", "dir", "vdir", "grep", "egrep", "fgrep", "diff"];
+    if (!colorCmds.canFind(name))
+        return words;
+
+    foreach (w; words[1 .. $])
+    {
+        if (w == "--")
+            break;
+        if (w == "--color" || (w.length > 8 && w[0 .. 8] == "--color=")
+            || w == "-f" || w == "-h" || w == "--help" || w == "--version")
+            return words;
+    }
+    return [words[0], "--color=auto"] ~ words[1 .. $];
+}
+
+private string[string] externalColorEnv(bool tty, bool color)
+{
+    import std.process : environment;
+
+    string[string] env;
+    if (!tty || !color || environment.get("NO_COLOR", "").length > 0)
+        return env;
+    auto term = environment.get("TERM", "");
+    if (!term.length || term == "dumb")
+        env["TERM"] = "xterm-256color";
+    if (!environment.get("COLORTERM", "").length)
+        env["COLORTERM"] = "truecolor";
+    if (!environment.get("CLICOLOR", "").length)
+        env["CLICOLOR"] = "1";
+    if (!environment.get("LS_COLORS", "").length)
+        env["LS_COLORS"] = "di=38;2;118;166;189:ln=38;2;112;174;178:ex=38;2;130;191;158:fi=38;2;207;214;222:or=38;2;196;126;124:mi=38;2;196;126;124:pi=38;2;186;168;122:so=38;2;166;142;184:bd=38;2;186;168;122:cd=38;2;186;168;122";
+    return env;
+}
+
 private void runExternal(string[] words)
 {
-    import std.process : ProcessException, spawnProcess, wait;
+    import std.process : Config, ProcessException, spawnProcess, wait;
 
+    bool tty = stdinIsTty();
+    bool color = shouldColorUi();
+    auto cmdArgs = augmentColorArgs(words, tty, color);
+    auto envOverlay = externalColorEnv(tty, color);
     try
     {
-        auto pid = spawnProcess(words);
+        auto pid = envOverlay.length
+            ? spawnProcess(cmdArgs, stdin, stdout, stderr, envOverlay, Config.none)
+            : spawnProcess(cmdArgs);
         wait(pid);
     }
     catch (ProcessException e)
@@ -846,4 +1021,15 @@ unittest
     auto expUnsel = formatExpiredMenuLine("  2  Asia", false, true, true);
     assert(expUnsel == "\x1b[2m  2  Asia\x1b[0m");
     assert(expUnsel.indexOf("\x1b]8;;") < 0);
+
+    // Color protocol augmentation for `ls` and friends.
+    assert(augmentColorArgs(["ls"], true, true) == ["ls", "--color=auto"]);
+    assert(augmentColorArgs(["ls", "-la"], true, true) == ["ls", "--color=auto", "-la"]);
+    assert(augmentColorArgs([`C:\Program Files\coreutils\bin\ls.exe`, "-l"], true, true)
+        == [`C:\Program Files\coreutils\bin\ls.exe`, "--color=auto", "-l"]);
+    assert(augmentColorArgs(["ls", "--color=never"], true, true) == ["ls", "--color=never"]);
+    assert(augmentColorArgs(["ls", "-f"], true, true) == ["ls", "-f"]);
+    assert(augmentColorArgs(["ls", "--help"], true, true) == ["ls", "--help"]);
+    assert(augmentColorArgs(["ls"], false, true) == ["ls"]);
+    assert(augmentColorArgs(["git", "status"], true, true) == ["git", "status"]);
 }
