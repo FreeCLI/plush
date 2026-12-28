@@ -481,7 +481,7 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
         case ComponentKind.section:
             double sc = clampScale(blk.scale);
             string tag = formatScaleTag(sc);
-            string marker = sc >= 1.20 ? (unicode ? "\u058E " : ":: ") : "";
+            string marker = sc >= 1.20 ? (unicode ? "\u058D " : ":: ") : "";
             string titleSgr = sc >= 1.20 ? sgrL1 : (sc >= 0.95 ? sgrL2Bold : sgrL4);
             string subSgr = sc >= 0.95 ? sgrL4 : sgrL5;
             if (blk.title.length)
@@ -560,26 +560,23 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
                 break;
             }
             string prefix = mark ~ " ";
-            string hang = replicate(" ", cast(size_t) displayWidth(prefix));
-            int bodyW = max(8, maxW - displayWidth(prefix));
-            auto wrapped = wrapTextToWidth(blk.body, bodyW, unicode);
+            auto wrapped = wrapTextToWidth(prefix ~ blk.body, maxW, unicode);
             foreach (li, ln; wrapped)
             {
-                if (li == 0)
+                if (li == 0 && ln.length >= mark.length && ln[0 .. mark.length] == mark)
                 {
-                    string vis = prefix ~ ln;
-                    string raw = wrapSgr(markSgr, mark, color) ~ " " ~ wrapSgr(sgrL3, ln, color);
-                    pushLine(rc, raw, vis);
+                    string rest = ln[mark.length .. $];
+                    string raw = wrapSgr(markSgr, mark, color) ~ wrapSgr(sgrL3, rest, color);
+                    pushLine(rc, raw, ln);
                 }
                 else
                 {
-                    string vis = hang ~ ln;
-                    pushLine(rc, wrapSgr(sgrL3, vis, color), vis);
+                    pushLine(rc, wrapSgr(sgrL3, ln, color), ln);
                 }
             }
             foreach (lnk; blk.links)
             {
-                string vis = hang ~ (lnk.label.length ? (lnk.label ~ ": ") : "") ~ lnk.url;
+                string vis = (lnk.label.length ? (lnk.label ~ ": ") : "") ~ lnk.url;
                 vis = truncateToWidth(vis, maxW, unicode);
                 string raw;
                 if (color && lnk.url.length)
