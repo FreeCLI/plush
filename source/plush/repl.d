@@ -61,6 +61,7 @@ struct Session
     UserConfig config;
     string inputLang;
     string outputLang;
+    bool clicksEnabled = true;
     bool globe;
     string sessionToken;
     ulong menuSeq;
@@ -217,7 +218,8 @@ private void expireActivePreamble(ref Session s, LineEditor* ed)
     if (ed && ed.active && s.activePreambleRow >= 1)
     {
         ed.rewriteRowInPlace(s.activePreambleRow,
-            makeExpiredPreamble(s.activePreambleCode, s.globe, shouldColorUi(), s.activePreambleDisplayDir));
+            makeExpiredPreamble(s.activePreambleCode, s.globe, shouldColorUi(),
+                s.activePreambleDisplayDir, s.clicksEnabled));
     }
     s.activePreambleRow = -1;
     s.dirHovered = false;
@@ -298,15 +300,18 @@ private void updateHover(ref Session s, LineEditor* ed, Key key)
     if (!s.activeMenu.active)
         return;
     int next = -1;
-    foreach (idx, sp; s.activeMenu.painted.spans)
+    if (s.clicksEnabled)
     {
-        if (sp.line < 0 || sp.line >= cast(int) s.activeMenu.lineRows.length)
-            continue;
-        int row = s.activeMenu.lineRows[sp.line];
-        if (row == key.row && key.col >= 1 && key.col <= sp.col1)
+        foreach (idx, sp; s.activeMenu.painted.spans)
         {
-            next = cast(int) idx;
-            break;
+            if (sp.line < 0 || sp.line >= cast(int) s.activeMenu.lineRows.length)
+                continue;
+            int row = s.activeMenu.lineRows[sp.line];
+            if (row == key.row && key.col >= 1 && key.col <= sp.col1)
+            {
+                next = cast(int) idx;
+                break;
+            }
         }
     }
     if (next == s.activeMenu.hoveredSpan)
@@ -392,10 +397,13 @@ private void runCd(ref Session s, string[] args)
 
 int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bool noMouse = false)
 {
+    import std.process : environment;
+
     Session s;
     s.cat = cat;
     s.packs = loadPacks();
     s.config = UserConfig.loadDefault();
+    s.clicksEnabled = resolveStartupClicks(s.config.clicksEnabled, noMouse, environment.get("PLUSH_CLICKS", ""));
     s.sessionToken = makeSessionToken();
     syncStartupLocale(s, explicitLang, osLocaleName());
     if (explicitLang.length)
@@ -404,7 +412,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
     if (!stdinIsTty())
         return runBatch(s);
     LineEditor ed;
-    ed.mouseEnabled = !noMouse;
+    ed.mouseEnabled = s.clicksEnabled;
     ed.colorUi = shouldColorUi();
     ed.dividerUnicode = dividerUnicodeOk();
     if (!ed.start())
@@ -424,7 +432,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
         ed.enableMouse();
         auto cwd = currentDirSafe();
         prevPromptCols = ed.consoleWidth();
-        ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq, cwd, prevPromptCols, ed.colorUi);
+        ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq, cwd, prevPromptCols, ed.colorUi, s.clicksEnabled);
         s.activePreambleDisplayDir = ed.preamble.displayDir;
         s.dirHovered = false;
         refreshHint(ed, s);
@@ -436,7 +444,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
             s.activePreambleCode = s.inputLang;
             rebuildHits(s, inputRow - 1, ed.preamble, prevPromptCols);
         }
-        ed.setHoverTracking(s.activeMenu.active || ed.preamble.dirCol0 > 0);
+        ed.setHoverTracking(s.clicksEnabled && (s.activeMenu.active || ed.preamble.dirCol0 > 0));
         bool next;
         while (!next && !quit)
         {
@@ -472,7 +480,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
                 int promptSpanRows = prevPromptRows + prevPreambleRows + prevDividerRows + sepBlankRows;
 
                 ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq,
-                    currentDirSafe(), newW, ed.colorUi);
+                    currentDirSafe(), newW, ed.colorUi, s.clicksEnabled);
                 s.activePreambleDisplayDir = ed.preamble.displayDir;
                 s.dirHovered = false;
 
@@ -535,7 +543,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
                     }
                 }
                 prevPromptCols = newW;
-                ed.setHoverTracking(s.activeMenu.active || ed.preamble.dirCol0 > 0);
+                ed.setHoverTracking(s.clicksEnabled && (s.activeMenu.active || ed.preamble.dirCol0 > 0));
                 continue;
             }
             if (key.kind == KeyKind.hover)
@@ -596,7 +604,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
             }
             // Re-enable mouse clicking when the user resumes typing/editing.
             ed.enableMouse();
-            ed.setHoverTracking(s.activeMenu.active || ed.preamble.dirCol0 > 0);
+            ed.setHoverTracking(s.clicksEnabled && (s.activeMenu.active || ed.preamble.dirCol0 > 0));
             if (key.kind == KeyKind.ctrlC)
             {
                 ed.buf.clear();
@@ -686,7 +694,8 @@ private bool needsCooked(string[] words)
 
     if (words.length == 0)
         return false;
-    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L" || words[0] == "cd" || words[0] == "ui")
+    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L" || words[0] == "cd"
+        || words[0] == "ui" || words[0] == "settings" || words[0] == "clicks" || words[0] == "click")
         return false;
     if (canHandleStructuredLs(words))
         return false;
@@ -796,6 +805,16 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
         runLang(s, words[1 .. $], ed, alreadyExpiredMenu);
         return;
     }
+    if (words[0] == "settings")
+    {
+        runSettings(s, words[1 .. $], ed, alreadyExpiredMenu);
+        return;
+    }
+    if (words[0] == "clicks" || words[0] == "click")
+    {
+        runClicks(s, words[1 .. $], ed);
+        return;
+    }
     if (!alreadyExpiredMenu)
         expireActiveMenu(s, ed);
     if (words[0] == "ui")
@@ -877,7 +896,7 @@ private void runLang(ref Session s, string[] args, LineEditor* ed, bool alreadyE
     }
     if (plan.picks.length)
         s.menu = plan.picks;
-    bool osc = s.globe && stdinIsTty();
+    bool osc = s.globe && stdinIsTty() && s.clicksEnabled;
     auto painted = renderLang(plan, s.cat, s.inputLang, s.globe, osc, s.sessionToken, s.menuSeq);
     foreach (i, line; painted.lines)
         writeln(stdinIsTty() ? painted.raw[i] : line);
@@ -886,6 +905,125 @@ private void runLang(ref Session s, string[] args, LineEditor* ed, bool alreadyE
     {
         s.activeMenu = ActiveMenu(painted, null, -1, ed ? ed.consoleWidth() : 80, s.menuSeq, true);
     }
+}
+
+Painted renderSettingsMenu(string activeLang, bool clicksEnabled, bool globe, bool osc,
+    string sessionToken, ulong seq) @safe pure
+{
+    import std.conv : to;
+
+    Painted p;
+    string langIcon = globe ? "\U0001F310 " : "";
+    string clickIcon = globe ? "\U0001F5B1 " : "";
+    string langLabel = "  1  " ~ langIcon ~ "Language   " ~ activeLang;
+    string clickState = clicksEnabled ? "On" : "Off";
+    string clickLabel = "  2  " ~ clickIcon ~ "Clicks     " ~ clickState;
+
+    p.lines = [
+        "Plush Shell Settings:",
+        "",
+        langLabel,
+        clickLabel,
+        "",
+        clicksEnabled
+            ? "Click a setting, or type: settings <number>, lang, or clicks on|off."
+            : "Type: settings <number>, lang, or clicks on|off (env: PLUSH_CLICKS=0|1).",
+    ];
+    p.raw = p.lines.dup;
+
+    if (osc && clicksEnabled)
+    {
+        string base = sessionToken.length
+            ? ("sos-settings:s=" ~ sessionToken ~ "&m=" ~ seq.to!string)
+            : "sos-settings:";
+        string langItem = langLabel[2 .. $];
+        string langUri = base ~ "&cmd=lang";
+        p.raw[2] = "  " ~ osc8(langUri, langItem);
+        p.spans ~= Span(2, 3, displayWidth(langLabel), ["lang"], langItem, "language", langUri);
+
+        string clickItem = clickLabel[2 .. $];
+        string clickUri = base ~ "&cmd=clicks";
+        p.raw[3] = "  " ~ osc8(clickUri, clickItem);
+        p.spans ~= Span(3, 3, displayWidth(clickLabel), ["clicks", "toggle"], clickItem, "clicks", clickUri);
+    }
+    return p;
+}
+
+private void runSettings(ref Session s, string[] args, LineEditor* ed, bool alreadyExpiredMenu)
+{
+    import std.string : toLower;
+
+    if (args.length > 0)
+    {
+        string choice = args[0].toLower();
+        if (choice == "1" || choice == "lang" || choice == "language")
+        {
+            if (!alreadyExpiredMenu)
+                expireActiveMenu(s, ed, "language");
+            runLang(s, null, ed, true);
+            return;
+        }
+        if (choice == "2" || choice == "clicks" || choice == "click")
+        {
+            if (!alreadyExpiredMenu)
+                expireActiveMenu(s, ed, "clicks");
+            runClicks(s, ["toggle"], ed);
+            return;
+        }
+        if (!alreadyExpiredMenu)
+            expireActiveMenu(s, ed);
+        stderr.writeln("plush: settings: expected 1, 2, lang, or clicks");
+        return;
+    }
+    if (!alreadyExpiredMenu)
+        expireActiveMenu(s, ed);
+    bool osc = s.globe && stdinIsTty() && s.clicksEnabled;
+    auto painted = renderSettingsMenu(s.inputLang, s.clicksEnabled, s.globe, osc, s.sessionToken, s.menuSeq);
+    foreach (i, line; painted.lines)
+        writeln(stdinIsTty() ? painted.raw[i] : line);
+    stdout.flush();
+    if (s.clicksEnabled)
+        s.activeMenu = ActiveMenu(painted, null, -1, ed ? ed.consoleWidth() : 80, s.menuSeq, true);
+}
+
+private void runClicks(ref Session s, string[] args, LineEditor* ed)
+{
+    import std.string : toLower;
+
+    if (args.length == 0 || args[0].toLower() == "status")
+    {
+        writeln("Clickable links: ", s.clicksEnabled ? "On" : "Off");
+        writeln("Use: clicks on | clicks off | clicks toggle  (env: PLUSH_CLICKS=0|1)");
+        stdout.flush();
+        return;
+    }
+    string arg = args[0].toLower();
+    if (arg == "on" || arg == "true" || arg == "1" || arg == "enable")
+        s.clicksEnabled = true;
+    else if (arg == "off" || arg == "false" || arg == "0" || arg == "disable")
+        s.clicksEnabled = false;
+    else if (arg == "toggle")
+        s.clicksEnabled = !s.clicksEnabled;
+    else
+    {
+        stderr.writeln("plush: clicks: expected on, off, toggle, or status");
+        return;
+    }
+    s.config.clicksEnabled = s.clicksEnabled;
+    try
+        s.config.save();
+    catch (Exception e)
+        stderr.writeln("plush: could not save clicks setting: ", e.msg);
+    if (ed && ed.active)
+    {
+        ed.mouseEnabled = s.clicksEnabled;
+        if (s.clicksEnabled)
+            ed.enableMouse();
+        else
+            ed.disableMouse();
+    }
+    writeln("Clickable links: ", s.clicksEnabled ? "On" : "Off");
+    stdout.flush();
 }
 
 private void runHelpWords(ref Session s, string[] words, LineEditor* ed)
@@ -956,6 +1094,11 @@ private void presentSessionHelp(string[] args, string sdl, string label, LineEdi
 
 private void rebuildHits(ref Session s, int preambleRow, const Preamble preamble, int termCols)
 {
+    if (!s.clicksEnabled)
+    {
+        s.hits = null;
+        return;
+    }
     Hit[] next;
     if (s.activeMenu.active)
     {
@@ -963,7 +1106,7 @@ private void rebuildHits(ref Session s, int preambleRow, const Preamble preamble
         s.activeMenu.lineRows = computeMenuLineRows(s.activeMenu.painted, preambleRow, termCols);
         next ~= computeMenuHits(s.activeMenu.painted, preambleRow, termCols);
     }
-    next ~= Hit(preambleRow, 1, preamble.cols, ["lang"], -1, HitKind.command, null);
+    next ~= Hit(preambleRow, 1, preamble.cols, ["settings"], -1, HitKind.command, null);
     if (preamble.dirCol0 > 0 && preamble.cwd.length)
         next ~= Hit(preambleRow, preamble.dirCol0, preamble.dirCol1, null, -1, HitKind.openDir, preamble.cwd);
     s.hits = next;
@@ -1269,4 +1412,18 @@ unittest
     assert(augmentColorArgs(["ls", "--help"], true, true) == ["ls", "--help"]);
     assert(augmentColorArgs(["ls"], false, true) == ["ls"]);
     assert(augmentColorArgs(["git", "status"], true, true) == ["git", "status"]);
+
+    // Settings menu: OSC 8 links present when clicksEnabled, omitted when off.
+    auto smOn = renderSettingsMenu("en-US", true, true, true, "tok", 3);
+    assert(smOn.lines[2].indexOf("Language") > 0 && smOn.lines[2].indexOf("en-US") > 0);
+    assert(smOn.lines[3].indexOf("Clicks") > 0 && smOn.lines[3].indexOf("On") > 0);
+    assert(smOn.spans.length == 2);
+    assert(smOn.raw[2].indexOf("sos-settings:s=tok&m=3&cmd=lang") > 0);
+    assert(smOn.raw[3].indexOf("sos-settings:s=tok&m=3&cmd=clicks") > 0);
+
+    auto smOff = renderSettingsMenu("en-US", false, true, true, "tok", 3);
+    assert(smOff.lines[3].indexOf("Off") > 0);
+    assert(smOff.spans.length == 0);
+    assert(smOff.raw[2].indexOf("\x1b]8;;") < 0);
+    assert(smOff.raw[3].indexOf("\x1b]8;;") < 0);
 }

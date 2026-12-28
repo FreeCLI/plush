@@ -26,8 +26,8 @@ A bare `plush` starts the line editor. `plush -help` prints help and does not st
 
 The line above every prompt (separated from prior output by a blank line and a faint horizontal hairline) shows:
 
-- A globe and the active input language code (for example `en` or `en-US`, linked via `sos-lang:` to open `lang`). When the console cannot draw the globe, the code is shown in brackets.
-- A folder icon and the current working directory (un-underlined at rest; underlined and linked to `file:///` on hover, opening the folder in the OS file explorer on click).
+- `⚙ Settings` anchored first (never pushed onto a second line by long folder paths), opening a menu with **Language** at #1 and **Clicks** (`On`/`Off`) at #2. Run `settings`, `lang`, or `clicks on|off|toggle` (env: `PLUSH_CLICKS=0|1`, saved as `clicks #true|#false` in `config.kdl`).
+- A folder icon and the current working directory (un-underlined at rest; underlined and linked to `file:///` on hover when clicks are enabled, opening the folder in the OS file explorer on click).
 
 `plush` includes a built-in `cd` command and automatically passes `--color=auto` plus calm default `LS_COLORS` / `COLORTERM` / `CLICOLOR` values to color-capable tools such as `ls` when running interactively. The Windows Terminal fragment ships the toned-down **Plush Calm** 16-color scheme (`#0B0E12` background).
 

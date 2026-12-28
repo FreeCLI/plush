@@ -3,12 +3,13 @@ module plush.configstore;
 /// User config for the input language. This file is outside the repo.
 /// Windows: %APPDATA%\plush\config.kdl
 /// POSIX: $XDG_CONFIG_HOME/plush/config.kdl or ~/.config/plush/config.kdl
-/// Provisional keys: `input-lang` only.
+/// Provisional keys: `input-lang`, `clicks`.
 
 struct UserConfig
 {
     string path;
     string inputLang;
+    bool clicksEnabled = true;
 
     static UserConfig loadDefault()
     {
@@ -22,7 +23,11 @@ struct UserConfig
         if (exists(c.path))
         {
             try
-                c.inputLang = parseConfig(readText(c.path)).inputLang;
+            {
+                auto parsed = parseConfig(readText(c.path));
+                c.inputLang = parsed.inputLang;
+                c.clicksEnabled = parsed.clicksEnabled;
+            }
             catch (Exception)
             {
             }
@@ -36,12 +41,13 @@ struct UserConfig
         import std.path : dirName;
 
         mkdirRecurse(dirName(path));
-        write(path, serializeConfig(inputLang));
+        write(path, serializeConfig(inputLang, clicksEnabled));
     }
 }
 
 UserConfig parseConfig(string src)
 {
+    import std.string : strip, toLower;
     import kdl : parseKdl, KdlValueKind;
 
     UserConfig c;
@@ -53,13 +59,43 @@ UserConfig parseConfig(string src)
         {
             c.inputLang = node.arguments[0].asString;
         }
+        else if (node.name == "clicks" && node.arguments.length)
+        {
+            if (node.arguments[0].kind == KdlValueKind.bool_)
+                c.clicksEnabled = node.arguments[0].asBool;
+            else if (node.arguments[0].kind == KdlValueKind.string_)
+            {
+                auto low = node.arguments[0].asString.strip().toLower();
+                if (low == "off" || low == "false" || low == "0" || low == "no")
+                    c.clicksEnabled = false;
+                else if (low == "on" || low == "true" || low == "1" || low == "yes")
+                    c.clicksEnabled = true;
+            }
+        }
     }
     return c;
 }
 
-string serializeConfig(string inputLang) @safe pure
+string serializeConfig(string inputLang, bool clicksEnabled = true) @safe pure
 {
-    return "// Plush Shell user config. Provisional.\ninput-lang \"" ~ inputLang ~ "\"\n";
+    return "// Plush Shell user config. Provisional.\n"
+        ~ "input-lang \"" ~ inputLang ~ "\"\n"
+        ~ "clicks " ~ (clicksEnabled ? "#true" : "#false") ~ "\n";
+}
+
+/// Precedence: `--no-mouse` > `PLUSH_CLICKS` env var > `config.kdl`.
+bool resolveStartupClicks(bool configClicks, bool noMouseFlag, string envValue) @safe pure
+{
+    import std.string : strip, toLower;
+
+    if (noMouseFlag)
+        return false;
+    auto low = envValue.strip().toLower();
+    if (low == "0" || low == "false" || low == "off" || low == "no")
+        return false;
+    if (low == "1" || low == "true" || low == "on" || low == "yes")
+        return true;
+    return configClicks;
 }
 
 string configDir()
@@ -148,9 +184,22 @@ version (Windows)
 unittest
 {
     auto c = parseConfig("// note\ninput-lang \"es-MX\"\n");
-    assert(c.inputLang == "es-MX");
-    auto again = parseConfig(serializeConfig("en"));
-    assert(again.inputLang == "en");
+    assert(c.inputLang == "es-MX" && c.clicksEnabled);
+    auto off = parseConfig("input-lang \"en-US\"\nclicks #false\n");
+    assert(off.inputLang == "en-US" && !off.clicksEnabled);
+    auto strOff = parseConfig("clicks \"off\"\n");
+    assert(!strOff.clicksEnabled);
+    auto again = parseConfig(serializeConfig("en", false));
+    assert(again.inputLang == "en" && !again.clicksEnabled);
+    auto againOn = parseConfig(serializeConfig("de", true));
+    assert(againOn.inputLang == "de" && againOn.clicksEnabled);
+
+    assert(!resolveStartupClicks(true, true, "1"));
+    assert(!resolveStartupClicks(true, false, "0"));
+    assert(!resolveStartupClicks(true, false, "off"));
+    assert(resolveStartupClicks(false, false, "on"));
+    assert(!resolveStartupClicks(false, false, ""));
+    assert(resolveStartupClicks(true, false, ""));
 }
 
 unittest

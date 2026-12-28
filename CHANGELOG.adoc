@@ -5,6 +5,11 @@ See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Chang
 
 == Unreleased
 
+=== Preamble `⚙ Settings` menu and `clicks` toggle (`PLUSH_CLICKS`)
+
+* Moves preamble controls behind `⚙ Settings` anchored first before `📁 <cwd>` (so long folder paths never push it to a second line), nesting **Language** (#1) and **Clicks** `On`/`Off` (#2).
+* Adds built-in `settings [1|2|lang|clicks]` and `clicks [on|off|toggle|status]` commands, `PLUSH_CLICKS=0|1` environment override (`--no-mouse` > `PLUSH_CLICKS` > `config.kdl`), and `clicks #true|#false` persistence in `config.kdl`. When clicks are off, all OSC 8 links, hover underlines, and mouse capture are disabled cleanly and `(clicks off)` appears in the dimmed preamble.
+
 === Dual-channel component output v0 & live resize reflow
 
 * Adds `source/plush/components.d` implementing the **FreeCLI Component Output Protocol (`v: 1`)** over JSONL (`section` with relative vertical `scale` `[0.75, 2.0]`, priority-folding resizable `table`, `notice`, and `text`), with honest ANSI-free plain/TSV fallback when piped.

@@ -95,33 +95,41 @@ string shortenDirDisplay(string dirPath, int maxCols, bool unicode) @safe pure
 }
 
 Preamble makePreamble(string code, bool globe, string sessionToken = null, ulong seq = 0,
-    string cwd = null, int termCols = 80, bool color = true) @safe pure
+    string cwd = null, int termCols = 80, bool color = true, bool clicksEnabled = true) @safe pure
 {
     import std.conv : to;
     import plush.langcmd : displayWidth;
 
     Preamble p;
     p.globe = globe;
-    string langRendered;
+    string leftRendered;
     if (globe)
     {
-        p.visible = "\U0001F310 " ~ code;
-        p.cols = 2 + 1 + cast(int) code.length;
-        p.uri = sessionToken.length
-            ? ("sos-lang:s=" ~ sessionToken ~ "&m=" ~ seq.to!string)
-            : "sos-lang:";
-        langRendered = osc8(p.uri, p.visible);
+        p.visible = clicksEnabled ? "\u2699 Settings" : "\u2699 Settings (clicks off)";
+        p.cols = displayWidth(p.visible);
+        if (clicksEnabled)
+        {
+            p.uri = sessionToken.length
+                ? ("sos-settings:s=" ~ sessionToken ~ "&m=" ~ seq.to!string)
+                : "sos-settings:";
+            leftRendered = osc8(p.uri, p.visible);
+        }
+        else
+        {
+            p.uri = null;
+            leftRendered = color ? ("\x1b[2m" ~ p.visible ~ "\x1b[0m") : p.visible;
+        }
     }
     else
     {
-        p.visible = "[" ~ code ~ "]";
+        p.visible = clicksEnabled ? "[Settings]" : "[Settings: clicks off]";
         p.cols = cast(int) p.visible.length;
         p.uri = null;
-        langRendered = p.visible;
+        leftRendered = (!clicksEnabled && color) ? ("\x1b[2m" ~ p.visible ~ "\x1b[0m") : p.visible;
     }
 
-    p.rendered = langRendered;
-    p.renderedDirHovered = langRendered;
+    p.rendered = leftRendered;
+    p.renderedDirHovered = leftRendered;
 
     if (cwd.length > 0)
     {
@@ -136,18 +144,27 @@ Preamble makePreamble(string code, bool globe, string sessionToken = null, ulong
             p.displayDir = shortenDirDisplay(cwd, avail, globe);
             string dirVis = folder ~ p.displayDir;
             int dirW = displayWidth(dirVis);
-            p.dirCol0 = p.cols + cast(int) gap.length + 1;
-            p.dirCol1 = p.dirCol0 + dirW - 1;
             p.visible ~= gap ~ dirVis;
 
             // Resting state: NO underline and NO OSC 8 hyperlink.
             string restDir = color ? ("\x1b[2m" ~ dirVis ~ "\x1b[0m") : dirVis;
-            p.rendered = langRendered ~ gap ~ restDir;
+            p.rendered = leftRendered ~ gap ~ restDir;
 
-            // Hovered state: underlined link styling + file:/// OSC 8 target.
-            string hovVis = color ? ("\x1b[4m" ~ dirVis ~ "\x1b[0m") : dirVis;
-            string hovDir = globe ? osc8(fileUri(cwd), hovVis) : hovVis;
-            p.renderedDirHovered = langRendered ~ gap ~ hovDir;
+            if (clicksEnabled)
+            {
+                p.dirCol0 = p.cols + cast(int) gap.length + 1;
+                p.dirCol1 = p.dirCol0 + dirW - 1;
+                // Hovered state: underlined link styling + file:/// OSC 8 target.
+                string hovVis = color ? ("\x1b[4m" ~ dirVis ~ "\x1b[0m") : dirVis;
+                string hovDir = globe ? osc8(fileUri(cwd), hovVis) : hovVis;
+                p.renderedDirHovered = leftRendered ~ gap ~ hovDir;
+            }
+            else
+            {
+                p.dirCol0 = 0;
+                p.dirCol1 = 0;
+                p.renderedDirHovered = p.rendered;
+            }
         }
     }
     return p;
@@ -175,9 +192,11 @@ string formatPromptDivider(int termWidth, bool unicode, bool color) @safe pure
 
 /// Renders a previously active prompt preamble as softly dimmed plain text
 /// with NO OSC 8 hyperlink and NO underline so expired prompts blend into scrollback.
-string makeExpiredPreamble(string code, bool globe, bool color, string displayDir = null) @safe pure
+string makeExpiredPreamble(string code, bool globe, bool color, string displayDir = null, bool clicksEnabled = true) @safe pure
 {
-    string vis = globe ? ("\U0001F310 " ~ code) : ("[" ~ code ~ "]");
+    string vis = globe
+        ? (clicksEnabled ? "\u2699 Settings" : "\u2699 Settings (clicks off)")
+        : (clicksEnabled ? "[Settings]" : "[Settings: clicks off]");
     if (displayDir.length)
         vis ~= "   " ~ (globe ? "\U0001F4C1 " : "") ~ displayDir;
     if (!color)
@@ -195,23 +214,30 @@ unittest
     import std.string : indexOf;
 
     auto g = makePreamble("en", true);
-    assert(g.cols == 2 + 1 + 2);
-    assert(g.visible.length > 2);
+    assert(g.visible == "\u2699 Settings");
+    assert(g.cols == 10);
     assert(g.rendered.length > g.visible.length);
-    assert(g.rendered.indexOf("sos-lang:") > 0);
+    assert(g.rendered.indexOf("sos-settings:") > 0);
 
     auto tok = makePreamble("es-MX", true, "abc123", 4);
-    assert(tok.uri == "sos-lang:s=abc123&m=4");
-    assert(tok.rendered.indexOf("sos-lang:s=abc123&m=4") > 0);
+    assert(tok.uri == "sos-settings:s=abc123&m=4");
+    assert(tok.rendered.indexOf("sos-settings:s=abc123&m=4") > 0);
+
+    auto clicksOff = makePreamble("en-US", true, "abc123", 4, `Z:\code\freecli\plush`, 80, true, false);
+    assert(clicksOff.visible.indexOf("(clicks off)") > 0);
+    assert(clicksOff.rendered.indexOf("\x1b]8;;") < 0);
+    assert(clicksOff.renderedDirHovered == clicksOff.rendered);
+    assert(clicksOff.dirCol0 == 0 && clicksOff.dirCol1 == 0);
 
     auto exp = makeExpiredPreamble("es-MX", true, true);
     assert(exp.indexOf("\x1b]8;;") < 0);
     assert(exp.indexOf("\x1b[2m") == 0);
+    assert(exp.indexOf("Settings") > 0);
 
     auto b = makePreamble("en-US", false);
-    assert(b.visible == "[en-US]");
-    assert(b.rendered == "[en-US]");
-    assert(b.cols == 7);
+    assert(b.visible == "[Settings]");
+    assert(b.rendered == "[Settings]");
+    assert(b.cols == 10);
     assert(b.visible.indexOf("L=") < 0);
 
     auto div = formatPromptDivider(80, true, true);

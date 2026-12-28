@@ -40,7 +40,7 @@ A bare `plush` starts the line editor.
 `-help/interact` opens the help viewer. Docs teach that long form.
 Ctrl+C clears the line. Ctrl+D on an empty line, or `exit`, leaves.
 
-The line above each prompt (separated from prior output by a blank line and a faint horizontal hairline) shows the active input language code and the current working directory (un-underlined at rest; underlined and linked to `file:///` on hover to open the folder in the OS file explorer).
+The line above each prompt (separated from prior output by a blank line and a faint horizontal hairline) shows `⚙ Settings` first (nesting **Language** at #1 and **Clicks** `On`/`Off` at #2; commands `settings`, `lang`, `clicks on|off|toggle`, env `PLUSH_CLICKS=0|1`, saved in `config.kdl`) followed by the current working directory (un-underlined at rest; underlined and linked to `file:///` on hover when clicks are enabled to open the folder in the OS file explorer).
 When the console cannot draw the globe (conhost, or a terminal that is not UTF-8), the code is shown in brackets.
 Click either item where the terminal sends mouse reports; `cd` changes directories, and `ls` receives `--color=auto` plus calm default `LS_COLORS` / `COLORTERM` / `CLICOLOR` values when running interactively.
 The Windows Terminal fragment ships the toned-down **Plush Calm** 16-color scheme (`#0B0E12` background).
