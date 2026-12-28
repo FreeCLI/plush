@@ -481,7 +481,7 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
         case ComponentKind.section:
             double sc = clampScale(blk.scale);
             string tag = formatScaleTag(sc);
-            string marker = sc >= 1.20 ? (unicode ? "\u058D " : ":: ") : "";
+            string marker = sc >= 1.20 ? (unicode ? "\u058D  " : "::  ") : "";
             string titleSgr = sc >= 1.20 ? sgrL1 : (sc >= 0.95 ? sgrL2Bold : sgrL4);
             string subSgr = sc >= 0.95 ? sgrL4 : sgrL5;
             if (blk.title.length)
