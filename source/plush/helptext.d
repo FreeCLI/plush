@@ -6,12 +6,16 @@ module plush.helptext;
 enum shellHelpText = import("plush.kdl");
 enum langHelpText = import("lang.kdl");
 
-int presentHelp(string[] args, string sdl, string label)
+int presentHelp(string[] args, string sdl, string label, string appVersion = "")
 {
     import prohelp.config : InterceptConfig;
     import prohelp.intercept : interceptHelp;
 
-    auto result = interceptHelp(args, InterceptConfig.fromContent(sdl, label));
+    auto cfg = InterceptConfig.fromContent(sdl, label);
+    if (appVersion.length)
+        cfg = cfg.withVersion(appVersion);
+    cfg = cfg.withConformance(true);
+    auto result = interceptHelp(args, cfg);
     if (!result.consumed)
         return -1;
     return result.exitCode;

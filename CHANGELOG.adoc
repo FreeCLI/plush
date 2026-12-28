@@ -3,7 +3,12 @@
 
 See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Changelog^].
 
-== Unreleased
+== 0.5.0 - 2026-12-27
+
+=== Tiered FreeCLI specs (`Basic 1.0.0`, `Extended 1.0.0`, `Frontier 0.1.0`) and `frontier` mode
+
+* Renames the default native syntax mode from `sos` to `frontier` (`sos` accepted in `0.5.x` with a deprecation notice; `oso` retired; `basic`, `nu`, and `bash` recognized as compatibility modes).
+* Declares `spec "basic" "1.0.0"`, `spec "extended" "1.0.0"`, and `spec "frontier" "0.1.0"` in `help/plush.kdl` and `help/lang.kdl`, upgrades to `prohelp ~>0.9.0`, passes `shellVersion` and build-time conformance to `InterceptConfig`, and sets `PLUSH_SESSION=1` for spawned child commands.
 
 === Preamble `⚙ Settings` menu and `clicks` toggle (`PLUSH_CLICKS`)
 

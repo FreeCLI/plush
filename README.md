@@ -1,6 +1,6 @@
 # Plush Shell (`plush`)
 
-Plush Shell is the FreeCLI reference UI shell, written in D. The default syntax mode is `sos` (the Standard Shell input language). `nu` and `bash` are compatibility modes and are not implemented in this build.
+Plush Shell is the FreeCLI Frontier reference UI shell, written in D. The default syntax mode is `frontier` (**FreeCLI Frontier 0.1.0**). `basic`, `nu`, and `bash` are compatibility modes and are not implemented separately in this build.
 
 Architecture: [Plush Shell](https://docs.freecli.org/shell-architecture/plush/)
 
@@ -16,9 +16,9 @@ Build from source:
 dub build --compiler=ldc2 --build=release
 ```
 
-The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.4.1` from the DUB registry. The shell itself is the [`plush`](https://code.dlang.org/packages/plush) package.
+The program depends on [`langcodes`](https://code.dlang.org/packages/langcodes) `~>0.1.0` and [`prohelp`](https://code.dlang.org/packages/prohelp) `~>0.9.0` from the DUB registry. The shell itself is the [`plush`](https://code.dlang.org/packages/plush) package.
 
-The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder). Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment. The current release is [v0.4.0](https://github.com/FreeCLI/plush/releases/tag/v0.4.0); it renames the native syntax mode from `oso` to `sos`. The shim package is `freecli.plush`, with commands `plush` and `osh`.
+The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder). Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment. The current release is [v0.5.0](https://github.com/FreeCLI/plush/releases/tag/v0.5.0); it renames the default native syntax mode to `frontier` and reports tiered FreeCLI spec compatibility via `prohelp 0.9.0`. The shim package is `freecli.plush`, with commands `plush` and `osh`.
 
 A bare `plush` starts the line editor. `plush -help` prints help and does not start it. `-h` and `--help` do the same. `-help/interact` opens the viewer.
 

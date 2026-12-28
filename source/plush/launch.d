@@ -10,7 +10,7 @@ struct Launch
     bool noMouse;
     string[] helpArgs;
     string deprecation;
-    string syntaxMode = "sos";
+    string syntaxMode = "frontier";
     string syntaxWarning;
     string outputLang;
     string error;
@@ -78,26 +78,32 @@ Launch parseLaunch(string[] rawArgs)
         {
             if (i + 1 >= args.length)
             {
-                launch.error = "plush: -syntax-mode needs sos, nu, or bash";
+                launch.error = "plush: -syntax-mode needs frontier, basic, nu, or bash";
                 launch.repl_ = false;
                 return launch;
             }
             i++;
             auto mode = args[i];
+            if (mode == "sos")
+            {
+                // Pre-0.5 name for the native mode. Accepted for 0.5.x only.
+                mode = "frontier";
+                launch.syntaxWarning = "plush: --syntax-mode sos is now frontier (or basic for cross-shell mode). sos still works in 0.5.x.";
+            }
             if (mode == "oso")
             {
-                // Pre-0.4 name for the native mode. Accepted for this release only.
-                mode = "sos";
-                launch.syntaxWarning = "plush: -syntax-mode oso is now sos. oso still works in this release.";
+                launch.error = "plush: syntax mode 'oso' has been retired; use 'frontier' or 'basic'";
+                launch.repl_ = false;
+                return launch;
             }
-            if (mode != "sos" && mode != "nu" && mode != "bash")
+            if (mode != "frontier" && mode != "basic" && mode != "nu" && mode != "bash")
             {
                 launch.error = "plush: unknown syntax mode '" ~ mode ~ "'";
                 launch.repl_ = false;
                 return launch;
             }
             launch.syntaxMode = mode;
-            if (mode != "sos")
+            if (mode != "frontier")
                 launch.syntaxWarning = "plush: " ~ mode
                     ~ " mode is not implemented in this build; starting the line editor.";
             continue;
@@ -203,20 +209,26 @@ unittest
     auto lang = parseLaunch(["-lang", "de"]);
     assert(lang.repl_ && lang.outputLang == "de" && !lang.help);
 
-    auto eq = parseLaunch(["-syntax-mode=sos"]);
-    assert(eq.repl_ && eq.syntaxMode == "sos" && !eq.error.length);
+    auto eq = parseLaunch(["-syntax-mode=frontier"]);
+    assert(eq.repl_ && eq.syntaxMode == "frontier" && !eq.error.length);
 
     auto langEq = parseLaunch(["--lang=de"]);
     assert(!langEq.error.length && langEq.outputLang == "de");
 
-    auto modeEq = parseLaunch(["--syntax-mode=sos"]);
-    assert(modeEq.repl_ && modeEq.syntaxMode == "sos");
+    auto modeEq = parseLaunch(["--syntax-mode=frontier"]);
+    assert(modeEq.repl_ && modeEq.syntaxMode == "frontier");
 
-    auto old = parseLaunch(["-syntax-mode", "oso"]);
-    assert(old.repl_ && old.syntaxMode == "sos" && old.syntaxWarning.length);
+    auto old = parseLaunch(["-syntax-mode", "sos"]);
+    assert(old.repl_ && old.syntaxMode == "frontier" && old.syntaxWarning.length);
 
-    auto native = parseLaunch(["-syntax-mode", "sos"]);
-    assert(native.repl_ && native.syntaxMode == "sos" && !native.syntaxWarning.length);
+    auto retired = parseLaunch(["-syntax-mode", "oso"]);
+    assert(!retired.repl_ && retired.error.indexOf("retired") > 0);
+
+    auto native = parseLaunch(["-syntax-mode", "frontier"]);
+    assert(native.repl_ && native.syntaxMode == "frontier" && !native.syntaxWarning.length);
+
+    auto basic = parseLaunch(["-syntax-mode", "basic"]);
+    assert(basic.repl_ && basic.syntaxMode == "basic" && basic.syntaxWarning.length);
 
     auto nu = parseLaunch(["-syntax-mode", "nu"]);
     assert(nu.repl_ && nu.syntaxWarning.length);

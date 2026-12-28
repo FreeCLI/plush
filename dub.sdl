@@ -1,5 +1,5 @@
 name "plush"
-description "Plush Shell - D language UI shell. Default syntax mode sos."
+description "Plush Shell - D language UI shell. Default syntax mode frontier."
 authors "FreeCLI"
 homepage "https://github.com/FreeCLI/plush"
 license "MIT"
@@ -15,7 +15,7 @@ mainSourceFile "source/plush/app.d"
 // Registry dependencies. A local `dub add-override` is for development only.
 // Do not commit a path dependency. CI rejects a filesystem override.
 dependency "langcodes" version="~>0.1.0"
-dependency "prohelp" version="~>0.8.0"
+dependency "prohelp" version="~>0.9.0"
 dependency "kdl" version="~>0.2.0"
 
 libs "advapi32" "kernel32" platform="windows"

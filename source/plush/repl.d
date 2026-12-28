@@ -17,7 +17,7 @@ import plush.parser;
 import plush.preamble;
 import plush.reloadcmd;
 
-enum shellVersion = "0.4.0";
+enum shellVersion = "0.5.0";
 
 enum HitKind
 {
@@ -1297,6 +1297,7 @@ private void runExternal(ref Session s, string[] words, LineEditor* ed)
     bool color = shouldColorUi();
     auto cmdArgs = augmentColorArgs(words, tty, color);
     auto envOverlay = externalColorEnv(tty, color);
+    envOverlay["PLUSH_SESSION"] = "1";
     string streamPath;
     if (tty)
     {

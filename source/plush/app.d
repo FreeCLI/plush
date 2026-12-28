@@ -18,7 +18,7 @@ int main(string[] args)
     if (launch.help)
     {
         auto program = args.length ? args[0] : "plush";
-        return presentHelp([program] ~ launch.helpArgs, shellHelpText, "plush.kdl");
+        return presentHelp([program] ~ launch.helpArgs, shellHelpText, "plush.kdl", shellVersion);
     }
     if (launch.error.length)
     {
