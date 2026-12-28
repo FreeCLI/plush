@@ -17,7 +17,7 @@ import plush.parser;
 import plush.preamble;
 import plush.reloadcmd;
 
-enum shellVersion = "0.5.0";
+enum shellVersion = "0.5.1";
 
 enum HitKind
 {

@@ -693,17 +693,33 @@ unittest
     assert(!isEnvReloadInvocation(["env", "--version"]));
     assert(!isEnvReloadInvocation(["env"]));
 
-    assert(mergePathLists(`C:\A;C:\B\`, `c:\b;C:\C`) == `C:\A;C:\B\;C:\C`);
     string[string] lookup = ["SystemRoot": `C:\Windows`, "LOOP": `%LOOP%;x`];
     assert(expandPercentVars(`%systemroot%\System32`, lookup) == `C:\Windows\System32`);
     assert(expandPercentVars(`%LOOP%`, lookup) == `%LOOP%`);
 
-    string[string] cur = ["PATH": `C:\Windows\System32`, "KEEP": "1"];
-    string[string] tgt = ["PATH": `C:\Windows\System32;C:\Tools`, "KEEP": "1", "NEWVAR": "yes"];
-    auto opts = parseReloadArgs(["--diff"]);
-    auto d = computeReloadDiff(cur, tgt, opts, [`C:\Tools`]);
-    assert(d.hasChanges());
-    assert(d.truncatedRecovered);
-    assert(d.pathAdded == [`C:\Tools`]);
-    assert(d.toSet["NEWVAR"] == "yes");
+    version (Windows)
+    {
+        assert(mergePathLists(`C:\A;C:\B\`, `c:\b;C:\C`) == `C:\A;C:\B\;C:\C`);
+        string[string] cur = ["PATH": `C:\Windows\System32`, "KEEP": "1"];
+        string[string] tgt = ["PATH": `C:\Windows\System32;C:\Tools`, "KEEP": "1", "NEWVAR": "yes"];
+        auto opts = parseReloadArgs(["--diff"]);
+        auto d = computeReloadDiff(cur, tgt, opts, [`C:\Tools`]);
+        assert(d.hasChanges());
+        assert(d.truncatedRecovered);
+        assert(d.pathAdded == [`C:\Tools`]);
+        assert(d.toSet["NEWVAR"] == "yes");
+    }
+    else
+    {
+        assert(mergePathLists(`/usr/bin:/usr/local/bin/`, `/usr/local/bin:/opt/bin`, ':')
+            == `/usr/bin:/usr/local/bin/:/opt/bin`);
+        string[string] cur = ["PATH": `/usr/bin`, "KEEP": "1"];
+        string[string] tgt = ["PATH": `/usr/bin:/opt/tools`, "KEEP": "1", "NEWVAR": "yes"];
+        auto opts = parseReloadArgs(["--diff"]);
+        auto d = computeReloadDiff(cur, tgt, opts, [`/opt/tools`]);
+        assert(d.hasChanges());
+        assert(d.truncatedRecovered);
+        assert(d.pathAdded == [`/opt/tools`]);
+        assert(d.toSet["NEWVAR"] == "yes");
+    }
 }

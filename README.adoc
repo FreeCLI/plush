@@ -30,7 +30,7 @@ Do not commit a path dependency. A local `dub add-override` is only for developm
 
 The command is `plush`. Releases up to v0.2.1 were published as `open-shell` (same shell, old name, old config folder).
 Version 0.3.0 renamed the package, the command, the release files, the config folder and the Terminal fragment.
-The current release is link:https://github.com/FreeCLI/plush/releases/tag/v0.5.0[v0.5.0]; it renames the default native syntax mode to `frontier`, declares FreeCLI Basic 1.0.0 + Extended 1.0.0 + Frontier 0.1.0, and upgrades to `prohelp ~>0.9.0`.
+The current release is link:https://github.com/FreeCLI/plush/releases/tag/v0.5.1[v0.5.1]; it fixes the POSIX unit test in `reloadcmd.d` on top of `v0.5.0` (`frontier` default mode, FreeCLI Basic 1.0.0 + Extended 1.0.0 + Frontier 0.1.0, `prohelp ~>0.9.0`).
 The DUB package is link:https://code.dlang.org/packages/plush[`plush`] (0.3.0 and later).
 The shim package is `freecli.plush`, with commands `plush` and `osh`.
 

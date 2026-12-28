@@ -3,6 +3,12 @@
 
 See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Changelog^].
 
+== 0.5.1 - 2026-12-27
+
+=== Cross-platform `reloadcmd` unit test fix
+
+* Guards Windows-specific `;` / backslash path deduplication assertions in `source/plush/reloadcmd.d` under `version (Windows)` and adds a POSIX `:` test branch so macOS and Linux CI pass cleanly.
+
 == 0.5.0 - 2026-12-27
 
 === Tiered FreeCLI specs (`Basic 1.0.0`, `Extended 1.0.0`, `Frontier 0.1.0`) and `frontier` mode
