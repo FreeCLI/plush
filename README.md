@@ -37,7 +37,16 @@ The line above every prompt (separated from prior output by a blank line and a f
 
 - Interactive child commands receive `FREECLI_UI_PROTOCOL=1`, `FREECLI_UI_STREAM=<jsonl-path>`, and `FREECLI_UI_COLS=<width>` (omitted when piped so non-TTY `stdout` stays pure text).
 - Blocks support `section` (with relative vertical `scale` factor clamped to `[0.75, 2.0]`), priority-aware resizable `table`, `notice`, and `text`.
-- Built-in `ls` (no flags, `-a`, `-l`, `-la`, `-al`, optional single path) and `ui` (`demo`, `reflow`, `raw`, `json`, `history`) emit structured blocks that **reflow live in place** when you resize the terminal window, while falling back to honest ANSI-free TSV/text when piped. Other `ls` flags (`--help`, `-R`, `--color=...`) delegate transparently to external `ls`.
+- Built-in `ls` (no flags, `-a`, `-l`, `-la`, `-al`, optional single path), `reload` (alias `env reload`), and `ui` (`demo`, `reflow`, `raw`, `json`, `history`) emit structured blocks that **reflow live in place** when you resize the terminal window, while falling back to honest ANSI-free TSV/text when piped. Other `ls` flags (`--help`, `-R`, `--color=...`) delegate transparently to external `ls`.
+
+## Environment reload (`reload` / `env reload`)
+
+`plush` includes a native, zero-`wmic` environment reloader aligned with [`FreeCLI/reload`](https://github.com/FreeCLI/reload):
+
+- `reload` and `env reload` refresh Machine, User, and Volatile Windows Registry hives (or `/etc/environment` on POSIX) **directly in-process**, expanding `REG_EXPAND_SZ` variables, deduplicating `PATH` / `PATHEXT`, and recovering User `PATH` entries dropped by Windows Explorer's cliff.
+- Active session-only variables (`VIRTUAL_ENV`, `SSH_AUTH_SOCK`, `BW_SESSION`, `WT_SESSION`, `PLUSH_CLICKS`, etc.) are preserved unless `--clean` is passed.
+- Supports `--diff`, `--clean`, `--path-only`, `--json`, and `--quiet`. Diff tables render via Component Output v1 and mask secret-named values (`*_API_KEY`, `*_TOKEN`, `*_SECRET`, `BW_SESSION`) as `<redacted>`.
+- Non-`reload` calls to `env` (such as `env --version`) pass straight through to the external `env` binary.
 
 `lang` (alias `L`) lists regions, narrows to one region, or switches. `en-US`, `en_us`, and `enus` are the same code. `lang en` selects `en` when that language is installed. When only regional packs exist, it lists them and does not guess.
 
