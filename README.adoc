@@ -45,6 +45,14 @@ When the console cannot draw the globe (conhost, or a terminal that is not UTF-8
 Click either item where the terminal sends mouse reports; `cd` changes directories, and `ls` receives `--color=auto` plus calm default `LS_COLORS` / `COLORTERM` / `CLICOLOR` values when running interactively.
 The Windows Terminal fragment ships the toned-down **Plush Calm** 16-color scheme (`#0B0E12` background).
 
+== Dual-channel component output (`v: 1`)
+
+`plush` includes a v0 reference implementation of the FreeCLI Component Output Protocol:
+
+* Interactive child commands receive `FREECLI_UI_PROTOCOL=1`, `FREECLI_UI_STREAM=<jsonl-path>`, and `FREECLI_UI_COLS=<width>` (not set when piped).
+* Supports `section` (with relative vertical `scale` factor `[0.75, 2.0]`), priority-aware resizable `table`, `notice`, and `text` blocks.
+* Built-in `ls` (bare, `-a`, `-l`, `-la`, `-al`, optional single path) and `ui` (`demo`, `reflow`, `raw`, `json`, `history`) emit structured components that reflow live in place on terminal resize and emit clean ANSI-free TSV/text on non-TTY pipes. Extra `ls` flags delegate to external `ls`.
+
 == Input language
 
 See link:docs/LANG.adoc[docs/LANG.adoc].

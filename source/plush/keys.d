@@ -25,6 +25,8 @@ enum KeyKind
     wheelDown,
     /// CPR answer: `\e[<row>;<col>R`
     position,
+    /// Terminal viewport width changed (`row` = height, `col` = new width).
+    resize,
     unknown,
 }
 

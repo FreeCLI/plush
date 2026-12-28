@@ -5,6 +5,13 @@ See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Chang
 
 == Unreleased
 
+=== Dual-channel component output v0 & live resize reflow
+
+* Adds `source/plush/components.d` implementing the **FreeCLI Component Output Protocol (`v: 1`)** over JSONL (`section` with relative vertical `scale` `[0.75, 2.0]`, priority-folding resizable `table`, `notice`, and `text`), with honest ANSI-free plain/TSV fallback when piped.
+* Advertises `FREECLI_UI_PROTOCOL=1`, `FREECLI_UI_STREAM=<temp.jsonl>`, and `FREECLI_UI_COLS=<width>` to interactive child commands (omitted on non-TTY pipes) and consumes emitted blocks after exit.
+* Adds built-in structured `ls` (for bare / `-a` / `-l` / `-la` / `-al` + optional single path; other flags delegate to external `ls`) and `ui` (`demo`, `reflow`, `raw`, `json`, `history`).
+* Adds live terminal width-change detection (`KeyKind.resize`) and in-place component & prompt reflow in `LineEditor` and `repl.d`.
+
 === Plush Shell rebrand, 60-language UI, bilingual regions, live hover checkmarks & expired menu state
 
 * Shows the current working directory after the language token on the prompt preamble (with `📁`, un-underlined at rest, underlined `file:///` hyperlink on hover that opens the folder in the default file explorer GUI on click) and adds built-in `cd`.

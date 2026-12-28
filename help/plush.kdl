@@ -8,8 +8,9 @@ command "plush" {
     issues "https://github.com/FreeCLI/plush/issues"
     topic "start" {
         summary "Start the shell"
-        content "Type a program name and its arguments. Builtins: lang, exit, help. exit leaves the shell. Ctrl+D on an empty line does the same. Ctrl+C clears the line."
+        content "Type a program name and its arguments. Builtins: lang, cd, ls, ui, exit, help. exit leaves the shell. Ctrl+D on an empty line does the same. Ctrl+C clears the line. Built-in ls and ui (demo, reflow, raw, json, history) emit dual-channel FreeCLI Component Output v1 blocks that reflow automatically when the terminal window is resized; interactive child commands receive FREECLI_UI_PROTOCOL=1, FREECLI_UI_STREAM, and FREECLI_UI_COLS."
         example "Start" "plush"
+        example "Component output demo" "ui demo"
     }
     topic "language" {
         summary "Input language and output language"

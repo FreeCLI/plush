@@ -26,6 +26,7 @@ struct LineEditor
     bool hoverActive = false;
     bool colorUi = true;
     bool dividerUnicode = true;
+    int lastWidth;
 
     version (Windows)
     {
@@ -237,6 +238,38 @@ struct LineEditor
         stdout.flush();
     }
 
+    /// Clear from 1-based viewport `row` through the bottom of the screen.
+    void clearFromRow(int row)
+    {
+        import std.stdio : stdout;
+
+        if (!active || row < 1 || row > consoleHeight())
+            return;
+        stdout.write("\x1b[" ~ colString(cast(size_t) row) ~ ";1H\x1b[J");
+        stdout.flush();
+    }
+
+    /// Writes the blank separator, hairline divider, preamble, prompt, and hint
+    /// without checking prior cursor X (used after `clearFromRow`).
+    void drawPromptBlockOnly()
+    {
+        import std.stdio : stdout;
+
+        lastWidth = consoleWidth();
+        stdout.write("\n");
+        stdout.write(formatPromptDivider(lastWidth, dividerUnicode, colorUi));
+        stdout.write("\n");
+        stdout.write(preamble.rendered);
+        stdout.write("\n");
+        stdout.write(prompt);
+        stdout.write(buf.text);
+        stdout.write("\x1b[K\n");
+        writeHint();
+        stdout.write("\x1b[K\x1b[1A");
+        placeCursor();
+        stdout.flush();
+    }
+
     void drawBlock()
     {
         import std.stdio : stdout;
@@ -250,18 +283,7 @@ struct LineEditor
                     stdout.write("\n");
             }
         }
-        stdout.write("\n");
-        stdout.write(formatPromptDivider(consoleWidth(), dividerUnicode, colorUi));
-        stdout.write("\n");
-        stdout.write(preamble.rendered);
-        stdout.write("\n");
-        stdout.write(prompt);
-        stdout.write(buf.text);
-        stdout.write("\x1b[K\n");
-        writeHint();
-        stdout.write("\x1b[K\x1b[1A");
-        placeCursor();
-        stdout.flush();
+        drawPromptBlockOnly();
     }
 
     void redraw()
@@ -351,6 +373,16 @@ struct LineEditor
         }
         for (;;)
         {
+            if (ahead.length == 0 && decoder.pending.length == 0 && !waitReady(150))
+            {
+                int w = consoleWidth();
+                if (w > 0 && lastWidth > 0 && w != lastWidth)
+                {
+                    lastWidth = w;
+                    return Key(KeyKind.resize, 0, consoleHeight(), w, false);
+                }
+                continue;
+            }
             ubyte b;
             if (!readByte(true, b))
                 return Key(KeyKind.eof);
@@ -427,6 +459,7 @@ private:
                 return false;
             }
             active = true;
+            lastWidth = consoleWidth();
             enableMouse();
             return true;
         }
@@ -482,6 +515,7 @@ private:
             if (tcsetattr(STDIN_FILENO, TCSANOW, &raw) != 0)
                 return false;
             active = true;
+            lastWidth = consoleWidth();
             enableMouse();
             return true;
         }

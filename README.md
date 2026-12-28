@@ -31,6 +31,14 @@ The line above every prompt (separated from prior output by a blank line and a f
 
 `plush` includes a built-in `cd` command and automatically passes `--color=auto` plus calm default `LS_COLORS` / `COLORTERM` / `CLICOLOR` values to color-capable tools such as `ls` when running interactively. The Windows Terminal fragment ships the toned-down **Plush Calm** 16-color scheme (`#0B0E12` background).
 
+## Dual-channel component output (`v: 1`)
+
+`plush` ships a v0 implementation of the **FreeCLI Component Output Protocol**:
+
+- Interactive child commands receive `FREECLI_UI_PROTOCOL=1`, `FREECLI_UI_STREAM=<jsonl-path>`, and `FREECLI_UI_COLS=<width>` (omitted when piped so non-TTY `stdout` stays pure text).
+- Blocks support `section` (with relative vertical `scale` factor clamped to `[0.75, 2.0]`), priority-aware resizable `table`, `notice`, and `text`.
+- Built-in `ls` (no flags, `-a`, `-l`, `-la`, `-al`, optional single path) and `ui` (`demo`, `reflow`, `raw`, `json`, `history`) emit structured blocks that **reflow live in place** when you resize the terminal window, while falling back to honest ANSI-free TSV/text when piped. Other `ls` flags (`--help`, `-R`, `--color=...`) delegate transparently to external `ls`.
+
 `lang` (alias `L`) lists regions, narrows to one region, or switches. `en-US`, `en_us`, and `enus` are the same code. `lang en` selects `en` when that language is installed. When only regional packs exist, it lists them and does not guess.
 
 `lang -help` prints the command help, including the code mapping and the compatibility section. `lang -help/interact` opens the viewer.

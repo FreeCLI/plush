@@ -2,6 +2,7 @@ module plush.repl;
 
 import std.stdio;
 
+import plush.components;
 import plush.configstore;
 import plush.helptext;
 import plush.hints;
@@ -45,6 +46,14 @@ struct ActiveMenu
     bool active;
 }
 
+struct ActiveComponent
+{
+    ComponentOutput output;
+    string[] visibleLines;
+    int renderedCols = 80;
+    bool active;
+}
+
 struct Session
 {
     LocaleCatalog cat;
@@ -64,6 +73,10 @@ struct Session
     string[] menu;
     /// Currently active interactive `lang` menu (invalidated & dimmed on exit/selection).
     ActiveMenu activeMenu;
+    /// Most recent structured component output (eligible for live in-place resize reflow).
+    ActiveComponent activeComp;
+    /// Rolling history of structured component outputs emitted this session (capped at 32).
+    ComponentOutput[] componentHistory;
 }
 
 /// Number of terminal rows occupied by `visibleLine` wrapped at `termCols`.
@@ -404,12 +417,14 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
     }
     printWelcomeBanner(s.inputLang);
     bool quit;
+    int prevPromptCols = ed.consoleWidth();
     while (!quit)
     {
         s.menuSeq++;
         ed.enableMouse();
         auto cwd = currentDirSafe();
-        ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq, cwd, ed.consoleWidth(), ed.colorUi);
+        prevPromptCols = ed.consoleWidth();
+        ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq, cwd, prevPromptCols, ed.colorUi);
         s.activePreambleDisplayDir = ed.preamble.displayDir;
         s.dirHovered = false;
         refreshHint(ed, s);
@@ -419,7 +434,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
         {
             s.activePreambleRow = inputRow - 1;
             s.activePreambleCode = s.inputLang;
-            rebuildHits(s, inputRow - 1, ed.preamble, ed.consoleWidth());
+            rebuildHits(s, inputRow - 1, ed.preamble, prevPromptCols);
         }
         ed.setHoverTracking(s.activeMenu.active || ed.preamble.dirCol0 > 0);
         bool next;
@@ -439,6 +454,88 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
                     s.activePreambleCode = s.inputLang;
                     rebuildHits(s, key.row - 1, ed.preamble, ed.consoleWidth());
                 }
+                continue;
+            }
+            if (key.kind == KeyKind.resize)
+            {
+                import std.array : replicate;
+
+                int newW = key.col > 1 ? key.col : ed.consoleWidth();
+                int curRow = ed.queryRow();
+                int prevPromptRows = wrappedRowCount(ed.prompt ~ ed.buf.text, newW) - 1;
+                if (prevPromptRows < 0)
+                    prevPromptRows = 0;
+                int prevPreambleRows = wrappedRowCount(ed.preamble.visible, newW);
+                int prevDivLen = prevPromptCols > 1 ? prevPromptCols - 1 : 1;
+                int prevDividerRows = wrappedRowCount(replicate("-", cast(size_t) prevDivLen), newW);
+                enum int sepBlankRows = 1;
+                int promptSpanRows = prevPromptRows + prevPreambleRows + prevDividerRows + sepBlankRows;
+
+                ed.preamble = makePreamble(s.inputLang, s.globe, s.sessionToken, s.menuSeq,
+                    currentDirSafe(), newW, ed.colorUi);
+                s.activePreambleDisplayDir = ed.preamble.displayDir;
+                s.dirHovered = false;
+
+                if (s.activeComp.active && !s.activeMenu.active)
+                {
+                    int compRows = 0;
+                    foreach (ln; s.activeComp.visibleLines)
+                        compRows += wrappedRowCount(ln, newW);
+                    int topRow = curRow - (promptSpanRows + compRows);
+                    auto nextRendered = renderComponents(s.activeComp.output.blocks, newW, ed.dividerUnicode, ed.colorUi);
+                    if (topRow >= 1 && cast(int) nextRendered.raw.length + 5 < ed.consoleHeight())
+                    {
+                        ed.clearFromRow(topRow);
+                        foreach (ln; nextRendered.raw)
+                            writeln(ln);
+                        stdout.flush();
+                        s.activeComp.visibleLines = nextRendered.visible;
+                        s.activeComp.renderedCols = newW;
+                        ed.drawPromptBlockOnly();
+                        auto r = ed.queryRow();
+                        if (r > 1)
+                        {
+                            s.activePreambleRow = r - 1;
+                            s.activePreambleCode = s.inputLang;
+                            rebuildHits(s, r - 1, ed.preamble, newW);
+                        }
+                    }
+                    else
+                    {
+                        s.activeComp.active = false;
+                        int promptTopRow = curRow - promptSpanRows;
+                        if (promptTopRow >= 1)
+                        {
+                            ed.clearFromRow(promptTopRow);
+                            ed.drawPromptBlockOnly();
+                            auto r = ed.queryRow();
+                            if (r > 1)
+                            {
+                                s.activePreambleRow = r - 1;
+                                s.activePreambleCode = s.inputLang;
+                                rebuildHits(s, r - 1, ed.preamble, newW);
+                            }
+                        }
+                    }
+                }
+                else if (!s.activeMenu.active)
+                {
+                    int promptTopRow = curRow - promptSpanRows;
+                    if (promptTopRow >= 1)
+                    {
+                        ed.clearFromRow(promptTopRow);
+                        ed.drawPromptBlockOnly();
+                        auto r = ed.queryRow();
+                        if (r > 1)
+                        {
+                            s.activePreambleRow = r - 1;
+                            s.activePreambleCode = s.inputLang;
+                            rebuildHits(s, r - 1, ed.preamble, newW);
+                        }
+                    }
+                }
+                prevPromptCols = newW;
+                ed.setHoverTracking(s.activeMenu.active || ed.preamble.dirCol0 > 0);
                 continue;
             }
             if (key.kind == KeyKind.hover)
@@ -589,7 +686,9 @@ private bool needsCooked(string[] words)
 
     if (words.length == 0)
         return false;
-    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L" || words[0] == "cd")
+    if (words[0] == "exit" || words[0] == "lang" || words[0] == "L" || words[0] == "cd" || words[0] == "ui")
+        return false;
+    if (canHandleStructuredLs(words))
         return false;
     if (words[0] == "-version" || words[0] == "-lang")
         return false;
@@ -598,12 +697,91 @@ private bool needsCooked(string[] words)
     return true;
 }
 
+private void emitComponentOutput(ref Session s, ComponentOutput comp, LineEditor* ed)
+{
+    if (s.componentHistory.length >= 32)
+        s.componentHistory = s.componentHistory[1 .. $];
+    s.componentHistory ~= comp;
+    if (!stdinIsTty())
+    {
+        write(comp.plainFallback);
+        stdout.flush();
+        s.activeComp = ActiveComponent.init;
+        return;
+    }
+    int width = ed ? ed.consoleWidth() : 80;
+    auto rc = renderComponents(comp.blocks, width, dividerUnicodeOk(), shouldColorUi());
+    foreach (ln; rc.raw)
+        writeln(ln);
+    stdout.flush();
+    s.activeComp = ActiveComponent(comp, rc.visible, width, true);
+}
+
+private void runUi(ref Session s, string[] args, LineEditor* ed)
+{
+    if (args.length == 0 || args[0] == "demo")
+    {
+        emitComponentOutput(s, buildDemoComponent(), ed);
+        return;
+    }
+    if (args[0] == "reflow")
+    {
+        if (s.componentHistory.length == 0)
+        {
+            ComponentOutput emptyOut;
+            emptyOut.command = "ui reflow";
+            ComponentBlock n;
+            n.kind = ComponentKind.notice;
+            n.tone = "info";
+            n.body = "No structured outputs recorded yet. Run ls or ui demo.";
+            emptyOut.blocks = [n];
+            emptyOut.plainFallback = renderPlainFallback(emptyOut.blocks);
+            emitComponentOutput(s, emptyOut, ed);
+            return;
+        }
+        emitComponentOutput(s, s.componentHistory[$ - 1], ed);
+        return;
+    }
+    if (args[0] == "raw")
+    {
+        s.activeComp.active = false;
+        if (s.componentHistory.length == 0)
+        {
+            stderr.writeln("plush: ui raw: no component output recorded yet");
+            return;
+        }
+        write(s.componentHistory[$ - 1].plainFallback);
+        stdout.flush();
+        return;
+    }
+    if (args[0] == "json")
+    {
+        s.activeComp.active = false;
+        if (s.componentHistory.length == 0)
+        {
+            stderr.writeln("plush: ui json: no component output recorded yet");
+            return;
+        }
+        write(serializeComponentJsonl(s.componentHistory[$ - 1].blocks));
+        stdout.flush();
+        return;
+    }
+    if (args[0] == "history")
+    {
+        emitComponentOutput(s, buildHistoryComponent(s.componentHistory), ed);
+        return;
+    }
+    s.activeComp.active = false;
+    stderr.writeln("plush: ui: expected demo, reflow, raw, json, or history");
+}
+
 private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* ed, bool alreadyExpiredMenu)
 {
     if (words.length == 0)
         return;
     if (words[0] == "exit")
     {
+        s.activeComp.active = false;
         if (!alreadyExpiredMenu)
             expireActiveMenu(s, ed);
         if (words.length > 1)
@@ -614,11 +792,23 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
     }
     if (words[0] == "lang" || words[0] == "L")
     {
+        s.activeComp.active = false;
         runLang(s, words[1 .. $], ed, alreadyExpiredMenu);
         return;
     }
     if (!alreadyExpiredMenu)
         expireActiveMenu(s, ed);
+    if (words[0] == "ui")
+    {
+        runUi(s, words[1 .. $], ed);
+        return;
+    }
+    if (canHandleStructuredLs(words))
+    {
+        emitComponentOutput(s, buildLsComponent(words), ed);
+        return;
+    }
+    s.activeComp.active = false;
     if (words[0] == "cd")
     {
         runCd(s, words[1 .. $]);
@@ -644,7 +834,7 @@ private void runWords(ref Session s, string[] words, ref bool quit, LineEditor* 
         runHelpWords(s, words, ed);
         return;
     }
-    runExternal(words);
+    runExternal(s, words, ed);
 }
 
 private void runLang(ref Session s, string[] args, LineEditor* ed, bool alreadyExpiredMenu)
@@ -918,14 +1108,42 @@ private string[string] externalColorEnv(bool tty, bool color)
     return env;
 }
 
-private void runExternal(string[] words)
+private void runExternal(ref Session s, string[] words, LineEditor* ed)
 {
-    import std.process : Config, ProcessException, spawnProcess, wait;
+    import core.time : MonoTime;
+    import std.conv : to;
+    import std.file : FileException, exists, readText, remove, tempDir;
+    import std.format : format;
+    import std.path : buildPath;
+    import std.process : Config, ProcessException, spawnProcess, thisProcessID, wait;
 
     bool tty = stdinIsTty();
     bool color = shouldColorUi();
     auto cmdArgs = augmentColorArgs(words, tty, color);
     auto envOverlay = externalColorEnv(tty, color);
+    string streamPath;
+    if (tty)
+    {
+        streamPath = buildPath(tempDir(), format("plush-ui-%d-%d.jsonl", thisProcessID, MonoTime.currTime.ticks));
+        envOverlay["FREECLI_UI_PROTOCOL"] = componentProtocolVersion.to!string;
+        envOverlay["FREECLI_UI_STREAM"] = streamPath;
+        envOverlay["FREECLI_UI_COLS"] = (ed ? ed.consoleWidth() : 80).to!string;
+    }
+    void cleanupStream()
+    {
+        if (streamPath.length)
+        {
+            try
+            {
+                if (exists(streamPath))
+                    remove(streamPath);
+            }
+            catch (FileException)
+            {
+            }
+        }
+    }
+    scope (exit) cleanupStream();
     try
     {
         auto pid = envOverlay.length
@@ -936,6 +1154,25 @@ private void runExternal(string[] words)
     catch (ProcessException e)
     {
         stderr.writeln("plush: ", e.msg);
+        return;
+    }
+    if (streamPath.length && exists(streamPath))
+    {
+        try
+        {
+            auto blocks = parseComponentJsonl(readText(streamPath));
+            if (blocks.length > 0)
+            {
+                ComponentOutput comp;
+                comp.command = formatCanonical(words);
+                comp.blocks = blocks;
+                comp.plainFallback = renderPlainFallback(blocks);
+                emitComponentOutput(s, comp, ed);
+            }
+        }
+        catch (Exception)
+        {
+        }
     }
 }
 
