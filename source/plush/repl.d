@@ -2,6 +2,7 @@ module plush.repl;
 
 import std.stdio;
 
+import plush.color;
 import plush.components;
 import plush.configstore;
 import plush.helptext;
@@ -132,43 +133,52 @@ Hit[] computeMenuHits(const Painted painted, int preambleRow, int termCols, int 
 }
 
 /// Formats a menu option row while hovered: bold green checkmark in the 2-col gutter.
-string formatHoveredMenuRow(const Span sp, bool globe, bool osc, bool color) @safe pure
+string formatHoveredMenuRow(const Span sp, bool globe, bool osc, bool color, string bgSgr = "") @safe pure
 {
     string check = color ? "\x1b[1;32m\u2713\x1b[0m " : (globe ? "\u2713 " : "* ");
     string body = (osc && sp.uri.length) ? osc8(sp.uri, sp.itemText) : sp.itemText;
-    if (color && !osc)
-        return check ~ "\x1b[1m" ~ body ~ "\x1b[0m";
-    return check ~ body;
+    string row = (color && !osc) ? (check ~ "\x1b[1m" ~ body ~ "\x1b[0m") : (check ~ body);
+    return bgSgr.length ? paintStdoutLine(row, bgSgr) : row;
 }
 
 /// Formats an expired menu line (NO OSC 8 link): selected option gets a blended
 /// dim checkmark in the 2-col gutter; unselected rows fade softly into history.
-string formatExpiredMenuLine(string visibleLine, bool isSelected, bool globe, bool color) @safe pure
+string formatExpiredMenuLine(string visibleLine, bool isSelected, bool globe, bool color, string bgSgr = "") @safe pure
 {
+    string row;
     if (isSelected)
     {
         string body = visibleLine.length >= 2 && visibleLine[0 .. 2] == "  "
             ? visibleLine[2 .. $]
             : visibleLine;
         string mark = globe ? "\u2713 " : "+ ";
-        if (!color)
-            return mark ~ body;
-        return "\x1b[2m" ~ mark ~ body ~ "\x1b[0m";
+        row = !color ? (mark ~ body) : ("\x1b[2m" ~ mark ~ body ~ "\x1b[0m");
     }
-    if (!color)
-        return visibleLine;
-    return "\x1b[2m" ~ visibleLine ~ "\x1b[0m";
+    else
+    {
+        row = !color ? visibleLine : ("\x1b[2m" ~ visibleLine ~ "\x1b[0m");
+    }
+    return bgSgr.length ? paintStdoutLine(row, bgSgr) : row;
+}
+
+private PlushColorDepth currentColorDepth()
+{
+    return detectColorDepth(stdinIsTty());
+}
+
+private string currentSurfaceBgSgr(string bgHex = plushSurfaceBg)
+{
+    return bgSgrForHex(bgHex, currentColorDepth(), detectLightTheme());
 }
 
 private bool shouldColorUi()
 {
-    import std.process : environment;
+    return detectColorDepth(stdinIsTty()) != PlushColorDepth.none;
+}
 
-    if (environment.get("NO_COLOR", "").length > 0)
-        return false;
-    if (environment.get("TERM", "") == "dumb")
-        return false;
-    return true;
+private void writelnPainted(string line, string bgSgr)
+{
+    writeln(bgSgr.length ? paintStdoutLine(line, bgSgr) : line);
 }
 
 private string makeSessionToken()
@@ -185,10 +195,11 @@ private void printWelcomeBanner(string localeCode)
 {
     auto ui = uiFor(localeCode);
     bool color = shouldColorUi();
+    auto bgSgr = currentSurfaceBgSgr();
     if (color)
     {
-        writeln("\x1b[1;36mPlush Shell\x1b[0m \x1b[2m(plush " ~ shellVersion ~ ")\x1b[0m — " ~ ui.welcomeTagline);
-        writeln("\x1b[2m" ~ ui.welcomeHint ~ "\x1b[0m");
+        writelnPainted("\x1b[1;36mPlush Shell\x1b[0m \x1b[2m(plush " ~ shellVersion ~ ")\x1b[0m — " ~ ui.welcomeTagline, bgSgr);
+        writelnPainted("\x1b[2m" ~ ui.welcomeHint ~ "\x1b[0m", bgSgr);
     }
     else
     {
@@ -238,6 +249,7 @@ private void expireActiveMenu(ref Session s, LineEditor* ed, string selectedChoi
         && s.activeMenu.lineRows.length == s.activeMenu.painted.lines.length)
     {
         bool color = shouldColorUi();
+        auto bgSgr = currentSurfaceBgSgr();
         string selLow = selectedChoice.toLower();
         foreach (i, line; s.activeMenu.painted.lines)
         {
@@ -256,7 +268,7 @@ private void expireActiveMenu(ref Session s, LineEditor* ed, string selectedChoi
                     }
                 }
             }
-            ed.rewriteRowInPlace(row, formatExpiredMenuLine(line, isSelected, s.globe, color));
+            ed.rewriteRowInPlace(row, formatExpiredMenuLine(line, isSelected, s.globe, color, bgSgr));
         }
     }
     s.activeMenu = ActiveMenu.init;
@@ -274,7 +286,7 @@ private void restoreHoveredRow(ref Session s, LineEditor* ed)
         {
             int row = s.activeMenu.lineRows[sp.line];
             if (row >= 1)
-                ed.rewriteRowInPlace(row, s.activeMenu.painted.raw[sp.line]);
+                ed.rewriteRowInPlace(row, paintStdoutLine(s.activeMenu.painted.raw[sp.line], currentSurfaceBgSgr()));
         }
     }
     s.activeMenu.hoveredSpan = -1;
@@ -325,7 +337,7 @@ private void updateHover(ref Session s, LineEditor* ed, Key key)
         if (row >= 1)
         {
             bool osc = s.globe && stdinIsTty();
-            ed.rewriteRowInPlace(row, formatHoveredMenuRow(sp, s.globe, osc, shouldColorUi()));
+            ed.rewriteRowInPlace(row, formatHoveredMenuRow(sp, s.globe, osc, shouldColorUi(), currentSurfaceBgSgr()));
         }
         s.activeMenu.hoveredSpan = next;
     }
@@ -491,7 +503,10 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
                     foreach (ln; s.activeComp.visibleLines)
                         compRows += wrappedRowCount(ln, newW);
                     int topRow = curRow - (promptSpanRows + compRows);
-                    auto nextRendered = renderComponents(s.activeComp.output.blocks, newW, ed.dividerUnicode, ed.colorUi);
+                    auto nextRendered = renderComponents(s.activeComp.output.blocks, newW, ed.dividerUnicode,
+                        currentColorDepth(),
+                        s.activeComp.output.backgroundColor.length ? s.activeComp.output.backgroundColor : plushSurfaceBg,
+                        detectLightTheme());
                     if (topRow >= 1 && cast(int) nextRendered.raw.length + 5 < ed.consoleHeight())
                     {
                         ed.clearFromRow(topRow);
@@ -594,7 +609,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
                     s.hits = null;
                     auto cooked = needsCooked(argv);
                     if (cooked)
-                        ed.leaveRaw();
+                        ed.leaveRaw(true);
                     runWords(s, argv, quit, &ed, true);
                     if (cooked)
                         ed.enterRaw();
@@ -651,7 +666,7 @@ int runRepl(string outputLang, LocaleCatalog cat, string explicitLang = null, bo
                 s.hits = null;
                 auto cooked = needsCooked(words);
                 if (cooked)
-                    ed.leaveRaw();
+                    ed.leaveRaw(true);
                 runWords(s, words, quit, &ed, false);
                 if (cooked)
                     ed.enterRaw();
@@ -721,7 +736,9 @@ private void emitComponentOutput(ref Session s, ComponentOutput comp, LineEditor
         return;
     }
     int width = ed ? ed.consoleWidth() : 80;
-    auto rc = renderComponents(comp.blocks, width, dividerUnicodeOk(), shouldColorUi());
+    auto depth = currentColorDepth();
+    string bgHex = comp.backgroundColor.length ? comp.backgroundColor : plushSurfaceBg;
+    auto rc = renderComponents(comp.blocks, width, dividerUnicodeOk(), depth, bgHex, detectLightTheme());
     foreach (ln; rc.raw)
         writeln(ln);
     stdout.flush();
@@ -931,8 +948,9 @@ private void runLang(ref Session s, string[] args, LineEditor* ed, bool alreadyE
         s.menu = plan.picks;
     bool osc = s.globe && stdinIsTty() && s.clicksEnabled;
     auto painted = renderLang(plan, s.cat, s.inputLang, s.globe, osc, s.sessionToken, s.menuSeq);
+    auto bgSgr = stdinIsTty() ? currentSurfaceBgSgr() : "";
     foreach (i, line; painted.lines)
-        writeln(stdinIsTty() ? painted.raw[i] : line);
+        writeln(stdinIsTty() ? paintStdoutLine(painted.raw[i], bgSgr) : line);
     stdout.flush();
     if (plan.kind == LangKind.root || plan.kind == LangKind.region)
     {
@@ -1012,8 +1030,9 @@ private void runSettings(ref Session s, string[] args, LineEditor* ed, bool alre
         expireActiveMenu(s, ed);
     bool osc = s.globe && stdinIsTty() && s.clicksEnabled;
     auto painted = renderSettingsMenu(s.inputLang, s.clicksEnabled, s.globe, osc, s.sessionToken, s.menuSeq);
+    auto bgSgr = stdinIsTty() ? currentSurfaceBgSgr() : "";
     foreach (i, line; painted.lines)
-        writeln(stdinIsTty() ? painted.raw[i] : line);
+        writeln(stdinIsTty() ? paintStdoutLine(painted.raw[i], bgSgr) : line);
     stdout.flush();
     if (s.clicksEnabled)
         s.activeMenu = ActiveMenu(painted, null, -1, ed ? ed.consoleWidth() : 80, s.menuSeq, true);
@@ -1025,8 +1044,9 @@ private void runClicks(ref Session s, string[] args, LineEditor* ed)
 
     if (args.length == 0 || args[0].toLower() == "status")
     {
-        writeln("Clickable links: ", s.clicksEnabled ? "On" : "Off");
-        writeln("Use: clicks on | clicks off | clicks toggle  (env: PLUSH_CLICKS=0|1)");
+        auto bgSgr = stdinIsTty() ? currentSurfaceBgSgr() : "";
+        writelnPainted("Clickable links: " ~ (s.clicksEnabled ? "On" : "Off"), bgSgr);
+        writelnPainted("Use: clicks on | clicks off | clicks toggle  (env: PLUSH_CLICKS=0|1)", bgSgr);
         stdout.flush();
         return;
     }
@@ -1055,7 +1075,7 @@ private void runClicks(ref Session s, string[] args, LineEditor* ed)
         else
             ed.disableMouse();
     }
-    writeln("Clickable links: ", s.clicksEnabled ? "On" : "Off");
+    writelnPainted("Clickable links: " ~ (s.clicksEnabled ? "On" : "Off"), stdinIsTty() ? currentSurfaceBgSgr() : "");
     stdout.flush();
 }
 
@@ -1114,7 +1134,7 @@ private void presentSessionHelp(string[] args, string sdl, string label, LineEdi
     bool resume;
     if (ed && ed.active)
     {
-        ed.leaveRaw();
+        ed.leaveRaw(true);
         resume = true;
     }
     scope (exit)
@@ -1265,18 +1285,27 @@ string[] augmentColorArgs(string[] words, bool tty, bool color) @safe pure
     return [words[0], "--color=auto"] ~ words[1 .. $];
 }
 
-private string[string] externalColorEnv(bool tty, bool color)
+private string[string] externalColorEnv(bool tty, PlushColorDepth depth)
 {
     import std.process : environment;
 
     string[string] env;
-    if (!tty || !color || environment.get("NO_COLOR", "").length > 0)
+    if (!tty || depth == PlushColorDepth.none || environment.get("NO_COLOR", "").length > 0)
         return env;
+    if (depth == PlushColorDepth.ansi16)
+    {
+        // Never fake TrueColor or 256-color in 16-color mode; propagate restriction to ProHelp children.
+        if (environment.get("PROHELP_COLOR_MODE", "").length == 0)
+            env["PROHELP_COLOR_MODE"] = "16";
+        return env;
+    }
     auto term = environment.get("TERM", "");
     if (!term.length || term == "dumb")
         env["TERM"] = "xterm-256color";
-    if (!environment.get("COLORTERM", "").length)
+    if (depth == PlushColorDepth.truecolor && !environment.get("COLORTERM", "").length)
         env["COLORTERM"] = "truecolor";
+    if (depth == PlushColorDepth.ansi256 && environment.get("PROHELP_COLOR_MODE", "").length == 0)
+        env["PROHELP_COLOR_MODE"] = "256";
     if (!environment.get("CLICOLOR", "").length)
         env["CLICOLOR"] = "1";
     if (!environment.get("LS_COLORS", "").length)
@@ -1294,9 +1323,10 @@ private void runExternal(ref Session s, string[] words, LineEditor* ed)
     import std.process : Config, ProcessException, spawnProcess, thisProcessID, wait;
 
     bool tty = stdinIsTty();
-    bool color = shouldColorUi();
+    auto depth = detectColorDepth(tty);
+    bool color = depth != PlushColorDepth.none;
     auto cmdArgs = augmentColorArgs(words, tty, color);
-    auto envOverlay = externalColorEnv(tty, color);
+    auto envOverlay = externalColorEnv(tty, depth);
     envOverlay["PLUSH_SESSION"] = "1";
     string streamPath;
     if (tty)
@@ -1333,15 +1363,22 @@ private void runExternal(ref Session s, string[] words, LineEditor* ed)
         stderr.writeln("plush: ", e.msg);
         return;
     }
+    if (tty && color)
+    {
+        stdout.write("\x1b[0m");
+        stdout.flush();
+    }
     if (streamPath.length && exists(streamPath))
     {
         try
         {
-            auto blocks = parseComponentJsonl(readText(streamPath));
+            string surfaceBg;
+            auto blocks = parseComponentStream(readText(streamPath), surfaceBg);
             if (blocks.length > 0)
             {
                 ComponentOutput comp;
                 comp.command = formatCanonical(words);
+                comp.backgroundColor = surfaceBg;
                 comp.blocks = blocks;
                 comp.plainFallback = renderPlainFallback(blocks);
                 emitComponentOutput(s, comp, ed);
@@ -1460,4 +1497,32 @@ unittest
     assert(smOff.spans.length == 0);
     assert(smOff.raw[2].indexOf("\x1b]8;;") < 0);
     assert(smOff.raw[3].indexOf("\x1b]8;;") < 0);
+
+    // externalColorEnv never leaks COLORTERM=truecolor in 16-color or 256-color mode.
+    {
+        import std.process : environment;
+        auto savedNc = environment.get("NO_COLOR", "");
+        auto savedPh = environment.get("PROHELP_COLOR_MODE", "");
+        auto savedCt = environment.get("COLORTERM", "");
+        auto savedTerm = environment.get("TERM", "");
+        scope (exit)
+        {
+            if (savedNc.length) environment["NO_COLOR"] = savedNc; else environment.remove("NO_COLOR");
+            if (savedPh.length) environment["PROHELP_COLOR_MODE"] = savedPh; else environment.remove("PROHELP_COLOR_MODE");
+            if (savedCt.length) environment["COLORTERM"] = savedCt; else environment.remove("COLORTERM");
+            if (savedTerm.length) environment["TERM"] = savedTerm; else environment.remove("TERM");
+        }
+        environment.remove("NO_COLOR");
+        environment.remove("PROHELP_COLOR_MODE");
+        environment.remove("COLORTERM");
+        environment["TERM"] = "vt100";
+        auto env16 = externalColorEnv(true, PlushColorDepth.ansi16);
+        assert(("COLORTERM" in env16) is null);
+        assert(("TERM" in env16) is null);
+        assert(("PROHELP_COLOR_MODE" in env16) !is null && env16["PROHELP_COLOR_MODE"] == "16");
+        auto env256 = externalColorEnv(true, PlushColorDepth.ansi256);
+        assert(("COLORTERM" in env256) is null);
+        assert(("PROHELP_COLOR_MODE" in env256) !is null && env256["PROHELP_COLOR_MODE"] == "256");
+        assert(externalColorEnv(true, PlushColorDepth.none).length == 0);
+    }
 }

@@ -9,6 +9,7 @@ command "lang" {
     homepage "https://github.com/FreeCLI/plush"
     docs "https://github.com/FreeCLI/plush/blob/main/docs/LANG.adoc"
     issues "https://github.com/FreeCLI/plush/issues"
+    background "#0C1319"
     topic "start" {
         summary "Switch or list"
         content "With no arguments, lang prints the active code and the regions. A region name narrows to that region. A code switches. When the language itself is installed, the bare language selects it. When only regional packs are installed, lang asks you to pick one."

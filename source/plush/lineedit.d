@@ -32,6 +32,11 @@ struct LineEditor
     {
         void* hin;
         void* hout;
+        bool savedOrigWindows;
+        uint origIn;
+        uint origOut;
+        uint origOutCp;
+        uint origInCp;
         uint oldIn;
         uint oldOut;
         uint oldOutCp;
@@ -57,9 +62,18 @@ struct LineEditor
 
     void stop()
     {
-        if (!active)
-            return;
-        leaveRaw();
+        if (active)
+            leaveRaw(false);
+        version (Windows)
+        {
+            if (savedOrigWindows && hout)
+            {
+                SetConsoleMode(hout, origOut);
+                SetConsoleOutputCP(origOutCp);
+                SetConsoleCP(origInCp);
+                savedOrigWindows = false;
+            }
+        }
         active = false;
     }
 
@@ -73,7 +87,7 @@ struct LineEditor
             startPosix();
     }
 
-    void leaveRaw()
+    void leaveRaw(bool keepVtForChild = false)
     {
         if (!active)
             return;
@@ -84,7 +98,7 @@ struct LineEditor
         hoverActive = false;
         mouseActive = false;
         version (Windows)
-            stopWindows();
+            stopWindows(keepVtForChild);
         else
             stopPosix();
         active = false;
@@ -256,6 +270,8 @@ struct LineEditor
         import std.stdio : stdout;
 
         lastWidth = consoleWidth();
+        if (colorUi)
+            stdout.write("\x1b[0m");
         stdout.write("\n");
         stdout.write(formatPromptDivider(lastWidth, dividerUnicode, colorUi));
         stdout.write("\n");
@@ -446,6 +462,14 @@ private:
                 return false;
             oldOutCp = GetConsoleOutputCP();
             oldInCp = GetConsoleCP();
+            if (!savedOrigWindows)
+            {
+                savedOrigWindows = true;
+                origIn = oldIn;
+                origOut = oldOut;
+                origOutCp = oldOutCp;
+                origInCp = oldInCp;
+            }
             SetConsoleOutputCP(65001);
             SetConsoleCP(65001);
             uint inMode = oldIn;
@@ -464,10 +488,12 @@ private:
             return true;
         }
 
-        void stopWindows()
+        void stopWindows(bool keepVtForChild)
         {
             SetConsoleMode(hin, oldIn);
-            SetConsoleMode(hout, oldOut);
+            // Keep ENABLE_VIRTUAL_TERMINAL_PROCESSING active for child CLIs so
+            // greater-than-16-color stdout backgrounds render even on ConHost.
+            SetConsoleMode(hout, keepVtForChild ? (oldOut | 0x0004) : (savedOrigWindows ? origOut : oldOut));
             SetConsoleOutputCP(oldOutCp);
             SetConsoleCP(oldInCp);
         }

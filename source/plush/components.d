@@ -6,6 +6,7 @@ import std.array : appender, join, replicate;
 import std.conv : to;
 import std.json;
 import std.string : indexOf, splitLines, strip, toLower;
+import plush.color;
 import plush.langcmd : displayWidth;
 
 /// FreeCLI Component Output Protocol version (`v: 1`).
@@ -40,6 +41,8 @@ struct ComponentBlock
     ComponentKind kind = ComponentKind.text;
     /// Vertical block zoom factor relative to baseline (`1.0`). Clamped to `[0.75, 2.0]`.
     double scale = 1.0;
+    /// Optional `#RRGGBB` background surface for this block (only emitted in >16-color modes).
+    string bg;
     string title;
     string subtitle;
     /// `"info"`, `"ok"`, `"warn"`, `"err"`, or `"neutral"`.
@@ -56,6 +59,8 @@ struct ComponentBlock
 struct ComponentOutput
 {
     string command;
+    /// Optional `#RRGGBB` surface background applying across all blocks in this output.
+    string backgroundColor;
     ComponentBlock[] blocks;
     string plainFallback;
 }
@@ -95,22 +100,71 @@ double peakScale(const ComponentBlock[] blocks) @safe pure nothrow
     return peak;
 }
 
-// ---- Plush Calm TrueColor palette (aligned with ProHelp) ----
+// ---- Plush Calm palette (TrueColor / extended 256 / ANSI-16 safe) ----
 
 private enum sgrReset = "\x1b[0m";
-private enum sgrL1 = "\x1b[1;38;2;242;245;248m";
-private enum sgrL2 = "\x1b[38;2;207;214;222m";
-private enum sgrL2Bold = "\x1b[1;38;2;214;221;229m";
-private enum sgrL3 = "\x1b[38;2;174;184;197m";
-private enum sgrL4 = "\x1b[38;2;140;151;167m";
-private enum sgrL5 = "\x1b[38;2;109;121;138m";
-private enum sgrSage = "\x1b[1;38;2;130;191;158m";
-private enum sgrTeal = "\x1b[38;2;112;174;178m";
-private enum sgrSlateTeal = "\x1b[38;2;118;166;189m";
-private enum sgrLink = "\x1b[4;38;2;118;166;189m";
-private enum sgrOk = "\x1b[38;2;126;184;142m";
-private enum sgrWarn = "\x1b[38;2;186;168;122m";
-private enum sgrErr = "\x1b[38;2;196;126;124m";
+
+private struct ComponentPalette
+{
+    PlushColorDepth depth;
+    string l1;
+    string l2;
+    string l2Bold;
+    string l3;
+    string l4;
+    string l5;
+    string sage;
+    string teal;
+    string slateTeal;
+    string link;
+    string ok;
+    string warn;
+    string err;
+
+    bool enabled() const @safe pure nothrow
+    {
+        return depth != PlushColorDepth.none;
+    }
+}
+
+private ComponentPalette makeComponentPalette(PlushColorDepth depth, bool lightTheme) @safe pure
+{
+    ComponentPalette p;
+    p.depth = depth;
+    if (depth == PlushColorDepth.none)
+        return p;
+    if (lightTheme)
+    {
+        p.l1 = fgSgrForRgb(17, 22, 29, depth, "\x1b[1m", true);
+        p.l2 = fgSgrForRgb(45, 53, 63, depth, "");
+        p.l2Bold = fgSgrForRgb(36, 43, 52, depth, "\x1b[1m", true);
+        p.l3 = fgSgrForRgb(70, 80, 93, depth, "");
+        p.l4 = fgSgrForRgb(95, 107, 122, depth, "\x1b[2m");
+        p.l5 = fgSgrForRgb(115, 127, 142, depth, "\x1b[2m");
+        p.sage = fgSgrForRgb(45, 117, 82, depth, "\x1b[1;32m", true);
+        p.teal = fgSgrForRgb(38, 108, 115, depth, "\x1b[36m");
+        p.slateTeal = fgSgrForRgb(46, 98, 126, depth, "\x1b[36m");
+        p.link = fgSgrForRgb(46, 98, 126, depth, "\x1b[4;36m", false, true);
+        p.ok = fgSgrForRgb(52, 118, 72, depth, "\x1b[32m");
+        p.warn = fgSgrForRgb(154, 120, 40, depth, "\x1b[33m");
+        p.err = fgSgrForRgb(158, 66, 64, depth, "\x1b[31m");
+        return p;
+    }
+    p.l1 = fgSgrForRgb(242, 245, 248, depth, "\x1b[1m", true);
+    p.l2 = fgSgrForRgb(207, 214, 222, depth, "");
+    p.l2Bold = fgSgrForRgb(214, 221, 229, depth, "\x1b[1m", true);
+    p.l3 = fgSgrForRgb(174, 184, 197, depth, "");
+    p.l4 = fgSgrForRgb(140, 151, 167, depth, "\x1b[2m");
+    p.l5 = fgSgrForRgb(109, 121, 138, depth, "\x1b[2m");
+    p.sage = fgSgrForRgb(130, 191, 158, depth, "\x1b[1;32m", true);
+    p.teal = fgSgrForRgb(112, 174, 178, depth, "\x1b[36m");
+    p.slateTeal = fgSgrForRgb(118, 166, 189, depth, "\x1b[36m");
+    p.link = fgSgrForRgb(118, 166, 189, depth, "\x1b[4;36m", false, true);
+    p.ok = fgSgrForRgb(126, 184, 142, depth, "\x1b[32m");
+    p.warn = fgSgrForRgb(186, 168, 122, depth, "\x1b[33m");
+    p.err = fgSgrForRgb(196, 126, 124, depth, "\x1b[31m");
+    return p;
+}
 
 private string wrapSgr(string sgr, string text, bool color) @safe pure
 {
@@ -119,32 +173,32 @@ private string wrapSgr(string sgr, string text, bool color) @safe pure
     return sgr ~ text ~ sgrReset;
 }
 
-private string styleSgrForToken(string style) @safe pure nothrow
+private string styleSgrForToken(string style, const ComponentPalette p) @safe pure nothrow
 {
     switch (style)
     {
     case "dir":
-        return sgrSlateTeal;
+        return p.slateTeal;
     case "exec":
     case "cmd":
-        return sgrSage;
+        return p.sage;
     case "link":
-        return sgrLink;
+        return p.link;
     case "flag":
-        return sgrTeal;
+        return p.teal;
     case "muted":
-        return sgrL5;
+        return p.l5;
     case "num":
-        return sgrL3;
+        return p.l3;
     case "ok":
-        return sgrOk;
+        return p.ok;
     case "warn":
-        return sgrWarn;
+        return p.warn;
     case "err":
-        return sgrErr;
+        return p.err;
     case "file":
     default:
-        return sgrL2;
+        return p.l2;
     }
 }
 
@@ -267,9 +321,9 @@ private string formatScaleTag(double scale) @safe pure
     return format("%.2gx", sc);
 }
 
-private void pushLine(ref RenderedComponent rc, string rawLine, string visibleLine) @safe pure
+private void pushLine(ref RenderedComponent rc, string rawLine, string visibleLine, string bgSgr = "") @safe pure
 {
-    rc.raw ~= rawLine;
+    rc.raw ~= bgSgr.length ? paintStdoutLine(rawLine, bgSgr) : rawLine;
     rc.visible ~= visibleLine;
 }
 
@@ -285,10 +339,12 @@ private int minWidthForColumn(const TableColumn col, int maxW) @safe pure
     return min(max(lblW, 18), max(14, maxW / 3));
 }
 
-private void renderTable(ref RenderedComponent rc, const ComponentBlock blk, int maxW, bool unicode, bool color) @safe pure
+private void renderTable(ref RenderedComponent rc, const ComponentBlock blk, int maxW, bool unicode,
+    const ComponentPalette pal, string bgSgr) @safe pure
 {
     if (blk.columns.length == 0)
         return;
+    bool color = pal.enabled;
 
     enum int gap = 2;
     size_t[] selected;
@@ -414,14 +470,14 @@ private void renderTable(ref RenderedComponent rc, const ComponentBlock blk, int
             hRaw ~= replicate(" ", gap);
         }
         hVis ~= padded;
-        hRaw ~= wrapSgr(sgrL4, padded, color);
+        hRaw ~= wrapSgr(pal.l4, padded, color);
     }
-    pushLine(rc, hRaw, hVis);
+    pushLine(rc, hRaw, hVis, bgSgr);
 
     // Subtle single horizontal header hairline.
     string ruleChar = unicode ? "\u2500" : "-";
     string rule = replicate(ruleChar, cast(size_t) min(tableW, maxW));
-    pushLine(rc, wrapSgr(sgrL5, rule, color), rule);
+    pushLine(rc, wrapSgr(pal.l5, rule, color), rule, bgSgr);
 
     // Data rows.
     foreach (ri, row; blk.rows)
@@ -443,10 +499,10 @@ private void renderTable(ref RenderedComponent rc, const ComponentBlock blk, int
                 rRaw ~= replicate(" ", gap);
             }
             rVis ~= padded;
-            string sgr = style.length ? styleSgrForToken(style) : (col.align_ == "right" ? sgrL3 : sgrL2);
+            string sgr = style.length ? styleSgrForToken(style, pal) : (col.align_ == "right" ? pal.l3 : pal.l2);
             rRaw ~= wrapSgr(sgr, padded, color);
         }
-        pushLine(rc, rRaw, rVis);
+        pushLine(rc, rRaw, rVis, bgSgr);
     }
 
     if (hiddenCount > 0)
@@ -459,8 +515,8 @@ private void renderTable(ref RenderedComponent rc, const ComponentBlock blk, int
             msg = mark ~ " " ~ hiddenCount.to!string ~ " " ~ noun
                 ~ " hidden at " ~ (maxW + 1).to!string ~ " cols - widen window or run ui reflow";
         string vis = truncateToWidth(msg, maxW, unicode);
-        string raw = wrapSgr(sgrL5, vis, color);
-        pushLine(rc, raw, vis);
+        string raw = wrapSgr(pal.l5, vis, color);
+        pushLine(rc, raw, vis, bgSgr);
     }
 }
 
@@ -468,13 +524,26 @@ private void renderTable(ref RenderedComponent rc, const ComponentBlock blk, int
 /// Strict invariant: every visible line has `displayWidth(line) <= max(19, width - 1)`.
 RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, bool unicode, bool color) @safe pure
 {
+    return renderComponents(blocks, width, unicode,
+        color ? PlushColorDepth.truecolor : PlushColorDepth.none, "", false);
+}
+
+/// Depth- and surface-aware renderer supporting >16-color backgrounds (`ansi256` indices `16..255`
+/// and TrueColor `48;2;...`). In `ansi16` and `none`, zero background SGR escapes are emitted.
+RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, bool unicode,
+    PlushColorDepth depth, string surfaceBgHex = "", bool lightTheme = false) @safe pure
+{
     RenderedComponent rc;
     int maxW = width > 20 ? width - 1 : 19;
+    auto pal = makeComponentPalette(depth, lightTheme);
+    bool color = pal.enabled;
+    string defaultBgSgr = bgSgrForHex(surfaceBgHex, depth, lightTheme);
 
     foreach (bi, blk; blocks)
     {
+        string blkBgSgr = blk.bg.length ? bgSgrForHex(blk.bg, depth, lightTheme) : defaultBgSgr;
         if (bi > 0)
-            pushLine(rc, "", "");
+            pushLine(rc, "", "", defaultBgSgr);
 
         final switch (blk.kind)
         {
@@ -482,8 +551,8 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
             double sc = clampScale(blk.scale);
             string tag = formatScaleTag(sc);
             string marker = sc >= 1.20 ? (unicode ? "\u058D  " : "::  ") : "";
-            string titleSgr = sc >= 1.20 ? sgrL1 : (sc >= 0.95 ? sgrL2Bold : sgrL4);
-            string subSgr = sc >= 0.95 ? sgrL4 : sgrL5;
+            string titleSgr = sc >= 1.20 ? pal.l1 : (sc >= 0.95 ? pal.l2Bold : pal.l4);
+            string subSgr = sc >= 0.95 ? pal.l4 : pal.l5;
             if (blk.title.length)
             {
                 string visHead = marker ~ blk.title ~ (tag.length ? ("  [" ~ tag ~ "]") : "");
@@ -497,13 +566,13 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
                         string suffix = tag.length ? ("  [" ~ tag ~ "]") : "";
                         if (suffix.length && afterM.length > suffix.length && afterM[$ - suffix.length .. $] == suffix)
                         {
-                            rawHead = wrapSgr(sgrTeal, marker, true)
+                            rawHead = wrapSgr(pal.teal, marker, true)
                                 ~ wrapSgr(titleSgr, afterM[0 .. $ - suffix.length], true)
-                                ~ wrapSgr(sgrL5, suffix, true);
+                                ~ wrapSgr(pal.l5, suffix, true);
                         }
                         else
                         {
-                            rawHead = wrapSgr(sgrTeal, marker, true) ~ wrapSgr(titleSgr, afterM, true);
+                            rawHead = wrapSgr(pal.teal, marker, true) ~ wrapSgr(titleSgr, afterM, true);
                         }
                     }
                     else
@@ -512,7 +581,7 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
                         if (suffix.length && visHead.length > suffix.length && visHead[$ - suffix.length .. $] == suffix)
                         {
                             rawHead = wrapSgr(titleSgr, visHead[0 .. $ - suffix.length], true)
-                                ~ wrapSgr(sgrL5, suffix, true);
+                                ~ wrapSgr(pal.l5, suffix, true);
                         }
                         else
                         {
@@ -524,17 +593,17 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
                 {
                     rawHead = visHead;
                 }
-                pushLine(rc, rawHead, visHead);
+                pushLine(rc, rawHead, visHead, blkBgSgr);
             }
             if (blk.subtitle.length)
             {
                 foreach (ln; wrapTextToWidth(blk.subtitle, maxW, unicode))
-                    pushLine(rc, wrapSgr(subSgr, ln, color), ln);
+                    pushLine(rc, wrapSgr(subSgr, ln, color), ln, blkBgSgr);
             }
             break;
 
         case ComponentKind.table:
-            renderTable(rc, blk, maxW, unicode, color);
+            renderTable(rc, blk, maxW, unicode, pal, blkBgSgr);
             break;
 
         case ComponentKind.notice:
@@ -544,19 +613,19 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
             {
             case "ok":
                 mark = unicode ? "\u2713" : "ok:";
-                markSgr = sgrOk;
+                markSgr = pal.ok;
                 break;
             case "warn":
                 mark = "!";
-                markSgr = sgrWarn;
+                markSgr = pal.warn;
                 break;
             case "err":
                 mark = unicode ? "\u2717" : "err:";
-                markSgr = sgrErr;
+                markSgr = pal.err;
                 break;
             default:
                 mark = unicode ? "\u24D8" : "info:";
-                markSgr = sgrL4;
+                markSgr = pal.l4;
                 break;
             }
             string prefix = mark ~ " ";
@@ -566,12 +635,12 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
                 if (li == 0 && ln.length >= mark.length && ln[0 .. mark.length] == mark)
                 {
                     string rest = ln[mark.length .. $];
-                    string raw = wrapSgr(markSgr, mark, color) ~ wrapSgr(sgrL3, rest, color);
-                    pushLine(rc, raw, ln);
+                    string raw = wrapSgr(markSgr, mark, color) ~ wrapSgr(pal.l3, rest, color);
+                    pushLine(rc, raw, ln, blkBgSgr);
                 }
                 else
                 {
-                    pushLine(rc, wrapSgr(sgrL3, ln, color), ln);
+                    pushLine(rc, wrapSgr(pal.l3, ln, color), ln, blkBgSgr);
                 }
             }
             foreach (lnk; blk.links)
@@ -583,23 +652,23 @@ RenderedComponent renderComponents(const ComponentBlock[] blocks, int width, boo
                 {
                     auto urlPos = vis.indexOf(lnk.url);
                     if (urlPos >= 0)
-                        raw = wrapSgr(sgrL5, vis[0 .. urlPos], true) ~ wrapSgr(sgrLink, lnk.url, true);
+                        raw = wrapSgr(pal.l5, vis[0 .. urlPos], true) ~ wrapSgr(pal.link, lnk.url, true);
                     else
-                        raw = wrapSgr(sgrLink, vis, true);
+                        raw = wrapSgr(pal.link, vis, true);
                 }
                 else
                 {
                     raw = vis;
                 }
-                pushLine(rc, raw, vis);
+                pushLine(rc, raw, vis, blkBgSgr);
             }
             break;
 
         case ComponentKind.text:
             double sc = clampScale(blk.scale);
-            string sgr = sc >= 1.20 ? sgrL1 : (sc >= 0.95 ? sgrL2 : sgrL4);
+            string sgr = sc >= 1.20 ? pal.l1 : (sc >= 0.95 ? pal.l2 : pal.l4);
             foreach (ln; wrapTextToWidth(blk.body, maxW, unicode))
-                pushLine(rc, wrapSgr(sgr, ln, color), ln);
+                pushLine(rc, wrapSgr(sgr, ln, color), ln, blkBgSgr);
             break;
         }
     }
@@ -714,6 +783,14 @@ private double jsonNum(const JSONValue obj, string key, double fallback) @safe
 /// Parses FreeCLI Component Protocol v1 JSONL into typed `ComponentBlock[]`.
 ComponentBlock[] parseComponentJsonl(string input)
 {
+    string ignored;
+    return parseComponentStream(input, ignored);
+}
+
+/// Parses FreeCLI Component Protocol v1 JSONL into typed blocks and optional `surfaceBg`.
+ComponentBlock[] parseComponentStream(string input, out string surfaceBg)
+{
+    surfaceBg = "";
     ComponentBlock[] outBlocks;
     foreach (rawLine; input.splitLines())
     {
@@ -733,8 +810,16 @@ ComponentBlock[] parseComponentJsonl(string input)
                 continue;
         }
         string kindStr = jsonStr(j, "op", jsonStr(j, "type", ""));
+        if (kindStr == "surface")
+        {
+            string sb = jsonStr(j, "background", jsonStr(j, "bg", "")).strip();
+            if (sb.length)
+                surfaceBg = sb;
+            continue;
+        }
         ComponentBlock blk;
         blk.scale = clampScale(jsonNum(j, "scale", 1.0));
+        blk.bg = jsonStr(j, "bg", jsonStr(j, "background", "")).strip();
         switch (kindStr)
         {
         case "section":
@@ -835,15 +920,27 @@ ComponentBlock[] parseComponentJsonl(string input)
 }
 
 /// Serializes `ComponentBlock[]` into FreeCLI Component Protocol v1 JSONL.
-string serializeComponentJsonl(const ComponentBlock[] blocks) @safe
+string serializeComponentJsonl(const ComponentBlock[] blocks, string surfaceBgHex = "") @safe
 {
     auto sb = appender!string();
+    if (surfaceBgHex.length)
+    {
+        JSONValue sj = [
+            "v": JSONValue(componentProtocolVersion),
+            "type": JSONValue("surface"),
+            "background": JSONValue(surfaceBgHex),
+        ];
+        sb.put(sj.toString());
+        sb.put("\n");
+    }
     foreach (blk; blocks)
     {
         JSONValue j = ["v": JSONValue(componentProtocolVersion)];
         double sc = clampScale(blk.scale);
         if (sc != 1.0)
             j["scale"] = JSONValue(sc);
+        if (blk.bg.length)
+            j["bg"] = JSONValue(blk.bg);
 
         final switch (blk.kind)
         {
@@ -1290,4 +1387,29 @@ unittest
     auto lsOut = buildLsComponent(["ls", "."]);
     assert(lsOut.blocks.length >= 2);
     assert(lsOut.blocks[0].kind == ComponentKind.section);
+
+    // Surface + per-block background JSONL v1 round-trip and >16-color gating.
+    auto bgBlocks = [demo.blocks[0]];
+    bgBlocks[0].bg = "#0B1512";
+    auto bgJsonl = serializeComponentJsonl(bgBlocks, "#0C1319");
+    assert(bgJsonl.indexOf(`"type":"surface"`) >= 0 && bgJsonl.indexOf(`"#0C1319"`) >= 0, bgJsonl);
+    assert(bgJsonl.indexOf(`"bg":"#0B1512"`) >= 0, bgJsonl);
+    string parsedSurf;
+    auto parsedBg = parseComponentStream(bgJsonl, parsedSurf);
+    assert(parsedSurf == "#0C1319" && parsedBg.length == 1 && parsedBg[0].bg == "#0B1512");
+
+    auto rcTc = renderComponents(parsedBg, 80, true, PlushColorDepth.truecolor, parsedSurf, false);
+    assert(rcTc.raw[0].indexOf("\x1b[48;2;11;21;18m") >= 0, rcTc.raw[0]);
+    assert(rcTc.raw[0].indexOf("\x1b[24m\x1b[K\x1b[0m") >= 0, rcTc.raw[0]);
+
+    auto rc256 = renderComponents(parsedBg, 80, true, PlushColorDepth.ansi256, parsedSurf, false);
+    assert(rc256.raw[0].indexOf("\x1b[48;5;") >= 0, rc256.raw[0]);
+    assert(rc256.raw[0].indexOf("\x1b[48;2;") < 0, rc256.raw[0]);
+
+    auto rc16 = renderComponents(parsedBg, 80, true, PlushColorDepth.ansi16, parsedSurf, false);
+    assert(rc16.raw[0].indexOf("\x1b[48;") < 0, rc16.raw[0]);
+    assert(rc16.raw[0].indexOf("\x1b[40m") < 0 && rc16.raw[0].indexOf("\x1b[44m") < 0, rc16.raw[0]);
+
+    auto rcNone = renderComponents(parsedBg, 80, true, PlushColorDepth.none, parsedSurf, false);
+    assert(rcNone.raw[0].indexOf("\x1b[") < 0, rcNone.raw[0]);
 }
