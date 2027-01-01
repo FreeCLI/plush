@@ -3,6 +3,14 @@
 
 See also: https://docs.freecli.org/freecli/changelog.html[FreeCLI Combined Changelog^].
 
+== 2027-01-01
+
+=== File-manager launch notice
+
+* Starting `plush` from a file manager shows a notice window.
+* Help and version print into that window.
+* An interactive start tells the person to open a terminal and run `plush` there.
+
 == 0.5.1 - 2026-12-27
 
 === Cross-platform `reloadcmd` unit test fix
